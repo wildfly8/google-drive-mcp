@@ -1,5 +1,5 @@
 # uv binary, pinned by version and digest (Dependabot bumps both).
-FROM ghcr.io/astral-sh/uv:0.12.21@sha256:a7aed3216253ee804de3e2d8afa5073baa1a177335345d43845cd4165e43b711 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 
 # Builder: install exactly what uv.lock pins (hashes checked) into /app/.venv.
 FROM python:3.12-slim AS builder
