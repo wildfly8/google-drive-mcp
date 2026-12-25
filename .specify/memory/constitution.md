@@ -1,5 +1,33 @@
 <!--
 Sync Impact Report
+- Version change: 2.1.0 → 3.0.0 (MAJOR: a security boundary, an observable
+  evidence semantic and a persistent record are added)
+- Invariants changed:
+  - New XVI. The Knowledge Base Is Not Downloadable. Until now a caller that
+    was allowed to read a file could receive all of it. The new rule: a
+    subscriber receives excerpts and passages, never more than a fixed share of
+    a file over the life of the subscription, and the server remembers what it
+    released.
+  - III. Ephemeral Computation: names the one documented exception, the release
+    ledger. It holds no document content.
+- Modified principles:
+  - V. Capability Surface: retrieval returns passages, not files.
+  - IX. Exact Search: the matches found stay deterministic; how many of their
+    excerpts are shown depends on what the subscriber already received.
+  - X. Completeness: withheld text is a completeness event and must be said.
+  - XV. Fitness: "no hidden persistent state" now names the ledger; one new line.
+- Owner decision, 2026-12-25: stop subscribers copying kb through the connector
+  and then cancelling, and amend this constitution for it. The numbers are the
+  agent's proposal; they live in specs/007-content-protection, not here.
+- Added sections: Article XVI. Removed sections: none.
+- Templates: no change needed.
+- Dependent artifacts updated: specs/007-content-protection (new), specs
+  001-006, README, .specify/memory/project-status.md,
+  .cursor/rules/spec-kit-sdd.mdc, scripts/required_kills (group G15), the server
+  instructions and tool descriptions, the deploy script.
+- Follow-up TODOs: none.
+
+Previous report (2.0.0 → 2.1.0):
 - Version change: 2.0.0 → 2.1.0 (MINOR: Article VIII gains one narrow exception)
 - Modified principles:
   - VIII. Evidence Requires Provenance; Answers Cite the Connector Once: text
@@ -67,6 +95,11 @@ accumulate documents, indexes, or derived content across requests. Any
 state that does persist MUST be an explicit, documented exception, never an
 accident of implementation.
 
+One exception exists for document delivery: the release ledger that Article
+XVI requires. It records which parts of which files a subscriber has already
+received. It MUST NOT hold document text, search patterns, file names, or
+anything that names a person, and no retrieval result may be built from it.
+
 ### IV. Agent Owns the Loop; MCP Owns the Capability
 
 The MCP supplies deterministic retrieval capabilities. It MUST NOT decide
@@ -76,7 +109,7 @@ reasoning belongs entirely to the calling agent.
 
 ### V. Minimal, Read-Only Capability Surface
 
-Tools expose only discovery, content retrieval, and exact-match search over
+Tools expose only discovery, passage retrieval, and exact-match search over
 what already exists (illustratively: list/browse, query, fetch, exact-search
 — concrete tool names are a specification detail, not a constitutional
 one). No v1 capability MAY create, edit, delete, move, rename, or alter
@@ -126,7 +159,9 @@ description.
 Given the same bytes and the same pattern, exact-match search MUST return
 the same result, every time. This determinism applies to content already
 retrieved within the current request — search is a local computation over
-already-fetched bytes, not a live property of the Drive API itself. The
+already-fetched bytes, not a live property of the Drive API itself. Which
+matches exist never depends on who asks; how many of their excerpts are shown
+may, under Article XVI, and is then reported under Article X. The
 matching engine is an infrastructure choice (Article XII) and MAY change
 without changing this guarantee.
 
@@ -137,7 +172,9 @@ never be reported as the same one. Any operation bounded by a resource
 limit — file count, byte size, execution time, match count — that could
 plausibly have found more MUST say so explicitly. An agent cannot reason
 correctly about when to stop looking if the system quietly overstates how
-much it actually covered. Sustained rate-limiting that cuts a search short
+much it actually covered. Text withheld under Article XVI MUST be reported
+with its reason; a file with a withheld match MUST NOT be reported as having
+none. Sustained rate-limiting that cuts a search short
 is a completeness event to surface, not an error to swallow with a silent
 retry.
 
@@ -191,14 +228,41 @@ An implementation is conforming only while all of the following remain true:
 ✓ evidence carries provenance to the agent; answers cite the connector once
 ✓ partiality is visible
 ✓ compute is ephemeral
-✓ no hidden persistent state exists
+✓ no hidden persistent state exists; the release ledger is the one record, and holds no content
 ✓ authorization is independently enforced
 ✓ agent reasoning and retrieval mechanics stay separate
 ✓ no RAG index is required for correctness
+✓ no subscriber can copy a whole document through the tools
 ```
 
 A design that violates any line here is non-conforming — unless this
 constitution is itself deliberately amended.
+
+### XVI. The Knowledge Base Is Not Downloadable
+
+A subscription buys the use of the knowledge base through an agent, not a
+copy of it. Therefore:
+
+- Document text leaves the server only as excerpts around exact matches and
+  as bounded passages. No tool returns a whole document, except one no longer
+  than a single passage.
+- Every character of document text passes one release decision, made for the
+  paying subscriber. No tool, format or error path may go around it.
+- A subscriber can receive only a fixed share of each document over the life
+  of the subscription. The share MUST NOT come back with time, a new token, a
+  new device, another app, a server restart, or an edit to the document: a
+  share that comes back is a download in instalments.
+  A record MAY be deleted only after more than a year without new text.
+- Text already received may be received again without cost.
+- If what a subscriber has received cannot be read or recorded, no text is
+  released.
+- The agent is told what is withheld and why, never where the withheld text is.
+
+This limits copying; it cannot make copying impossible. Whatever a reader is
+shown can be kept, and people who pool subscriptions can pool their shares.
+Specifications MUST state these limits plainly instead of claiming more. The
+numbers are specification-level and MAY change without amending this
+constitution, as long as every rule in this article still holds.
 
 ## Preamble and Scope
 
@@ -213,7 +277,8 @@ The system rejects the assumption that trustworthy retrieval requires an
 application-owned RAG pipeline. An agent discovers, reads, and searches;
 the MCP performs each of those calls deterministically against live Drive
 content; Google Drive remains the only persistent source of truth; Cloud
-Run supplies stateless, ephemeral computation in between.
+Run supplies stateless, ephemeral computation in between. What an agent
+receives is evidence for an answer, not a copy of the library (Article XVI).
 
 **v1 scope:** one authenticated Google identity per deployment. Read-only.
 Multi-tenant access, write capability, and semantic/vector retrieval are
@@ -224,7 +289,7 @@ all explicitly out of scope until separately specified under Article XIV.
 ## Ratification
 
 > The MCP is a secure, deterministic, ephemeral evidence-acquisition layer
-> over Google Drive. The agent is the adaptive reasoning and
+> over Google Drive. It gives evidence, not copies. The agent is the adaptive reasoning and
 > retrieval-control layer. Google Drive is the persistent source of truth.
 
 ```
@@ -281,4 +346,4 @@ deliberately amended. Downstream Spec-Kit commands (`/speckit-specify`,
 `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`, `/speckit-converge`)
 MUST read this file at runtime and treat it as binding.
 
-**Version**: 2.1.0 | **Ratified**: 2026-09-08 | **Last Amended**: 2026-10-04
+**Version**: 3.0.0 | **Ratified**: 2026-09-08 | **Last Amended**: 2026-12-25
