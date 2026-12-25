@@ -5,8 +5,8 @@ Every tool result includes:
 | `status` | Meaning |
 | --- | --- |
 | `COMPLETE` | Finished within budgets; no reason to believe more matching work remained |
-| `PARTIAL` | A budget, skipped unsupported files in a mixed grep, or sustained rate-limit on a **walk** could plausibly have found more |
-| `EMPTY` | Finished coverage of this slice with zero children/hits (not an error). Grep `EMPTY` means nothing was deferred and no cursor remains |
+| `PARTIAL` | A budget, text withheld by an allowance ([007](../../007-content-protection/contracts/release.md)), skipped unsupported files in a mixed grep, or sustained rate-limit on a **walk** could plausibly have found more |
+| `EMPTY` | Finished coverage of this slice with zero children/hits (not an error). Grep `EMPTY` means nothing was deferred or withheld and no cursor remains |
 | `ERROR` | Failed; see `category` from [error-taxonomy.md](./error-taxonomy.md) (canonical enum in Access Control) |
 
 `PARTIAL` MUST include `partial_reason`. Truncation MUST NOT be reported as `COMPLETE` or `EMPTY`.
@@ -15,8 +15,8 @@ Every tool result includes:
 | --- | --- |
 | `drive_ls` | `RATE_LIMITED`, `pagination` (more children; `next_page_token` set), `max_execution_time` |
 | `drive_find` | `RATE_LIMITED`, `max_execution_time`, `max_files` |
-| `drive_read` | `max_bytes` (prefix returned) |
-| `drive_grep` | `RATE_LIMITED`, `max_execution_time`, `max_matches`, `max_bytes`, `max_files`, `unsupported_skipped` |
+| `drive_read` | `file_allowance`, `monthly_allowance`, `max_bytes` (a shorter passage), `passage` (there is more) |
+| `drive_grep` | `RATE_LIMITED`, `max_execution_time`, `max_matches`, `max_bytes`, `max_files`, `file_allowance`, `monthly_allowance`, `call_allowance`, `match_too_long`, `unsupported_skipped` |
 
 When several apply, the reason is the first listed for that tool.
 

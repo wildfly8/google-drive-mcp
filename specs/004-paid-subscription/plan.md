@@ -14,7 +14,7 @@ Gate MCP Connect on an active **USD 20/month** Stripe Billing subscription. Host
 
 **Primary Dependencies**: existing Starlette/MCP stack; Stripe API (Checkout Session, customer lookup by email, subscription retrieve, webhook signatures); HS256 JWTs already used for MCP OAuth
 
-**Storage**: None on Cloud Run. Stripe stores customers, emails, and subscriptions. A 400-day signed cookie and the `scid` claim on access/refresh JWTs cache the Stripe customer id only (not Drive content, not email). Refresh tokens that carry `scid` last 400 days and rotate on each successful refresh while the subscription stays active.
+**Storage**: None on Cloud Run for billing. (007 keeps a release record per subscriber under a keyed hash of the customer id.) Stripe stores customers, emails, and subscriptions. A 400-day signed cookie and the `scid` claim on access/refresh JWTs cache the Stripe customer id only (not Drive content, not email). Refresh tokens that carry `scid` last 400 days and rotate on each successful refresh while the subscription stays active.
 
 **Testing**: pytest + Starlette TestClient; fake Stripe gateway (no live network)
 

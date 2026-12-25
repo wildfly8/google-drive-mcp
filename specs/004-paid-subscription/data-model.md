@@ -20,6 +20,8 @@
 
 Copied from entitlement into authorization code, access token, and refresh token when the paywall is on. A refresh token with `scid` expires in 400 days and is replaced on each refresh that still sees an active subscription.
 
+`scid` also names the subscriber's release record, through a keyed hash ([007](../007-content-protection/data-model.md)). The id itself is not stored there.
+
 ## Stripe objects (not stored here)
 
 - Customer

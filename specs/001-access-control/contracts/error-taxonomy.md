@@ -66,9 +66,11 @@ Completeness (`PARTIAL`) is **not** an `ErrorEnvelope`. See `specs/002-retrieval
 | Sustained Google rate-limit **cuts a list/find/grep walk short** (zero or more items already collected) | Tool success envelope with `status: PARTIAL`, `partial_reason: RATE_LIMITED`. **Do not** use `ErrorEnvelope.category = RATE_LIMITED`. **Do not** use `EMPTY` or `COMPLETE`. |
 | Single-file read/export blocked by HTTP 429 with **no** usable prefix | `ErrorEnvelope` `RATE_LIMITED` |
 | Prefix read within `max_bytes` / `max_export_size` | `status: PARTIAL`, `partial_reason: max_bytes` (not `RESOURCE_LIMIT`) |
+| Text withheld by an allowance (007) | `status: PARTIAL` with that allowance as the reason, not an error |
 | Export/download refused with **no** usable prefix (hard cap, not unsupported MIME) | `RESOURCE_LIMIT` |
 | Cannot yield usable text | `UNSUPPORTED_MIME_TYPE` or `FILE_NOT_EXPORTABLE` |
 | Bad argument shape, out-of-range budget, invalid regex, or an argument key the tool does not take (rejected before the chain runs) | `INVALID_ARGUMENT` |
 | Valid regex that fails at runtime inside the engine | `SEARCH_ERROR` |
-| Tempfile create/cleanup failure | `TEMPORARY_STORAGE_ERROR` |
+| The record of text already sent to this subscriber cannot be read or updated, so no text is sent (007 FR-017) | `TEMPORARY_STORAGE_ERROR` |
+| Too many tool calls by one subscriber (007 FR-010) | `RATE_LIMITED` |
 | Other Google/upstream failures | `DRIVE_API_ERROR` |

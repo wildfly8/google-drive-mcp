@@ -54,7 +54,7 @@ No user-managed key.
 ## Runtime account (granted by a manual deploy, `ONE_TIME_SETUP=1`)
 
 - `roles/secretmanager.secretAccessor` on each bound secret
-- Project `roles/storage.objectViewer`, `roles/artifactregistry.writer`, `roles/logging.logWriter`, `roles/logging.viewer`, `roles/cloudbuild.builds.builder`
+- Project `roles/storage.objectViewer`, `roles/artifactregistry.writer`, `roles/logging.logWriter`, `roles/logging.viewer`, `roles/cloudbuild.builds.builder` (this one also lets the server create, read and write its release ledger bucket, 007)
 - The Cloud Build account `<project-number>@cloudbuild.gserviceaccount.com` gets project `roles/run.admin` (best effort)
 
 ## Deploy job states

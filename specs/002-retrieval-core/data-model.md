@@ -45,7 +45,7 @@ Enforced by Access Control before content export. `DRIVE_ALLOWED_FOLDER_ID` is r
 | `file_id` | string | Required |
 | `mime_type` | string | Source Drive MIME |
 | `representation` | string | Export MIME actually used |
-| `content` | string | Usable text; discarded after the operation |
+| `content` | string | Usable text; discarded after the operation. `drive_read` returns one passage of it, with `position`, `end_position` and `total_characters` |
 | `retrieved_at` | datetime | MCP clock, ISO-8601 |
 | `byte_length` | int | |
 
@@ -69,8 +69,9 @@ Invalid if `file_id` missing. Not a cache key. Plays the **evidence** role when 
 | `file_name` | string | |
 | `pattern` | string | As supplied |
 | `matched_text` | string | Required |
-| `location` | object | `{ "line"?: int, "offset"?: int, "occurrences"?: int }`; line-oriented text has one match per line, `offset` is the first hit's character offset in that line and `occurrences` counts every hit on it (FR-039). Otherwise `{ "offset" }`, the character offset in the whole text |
-| `context` | string? | Line-oriented text: the matching line plus `context_lines` lines on each side. Otherwise up to 200 characters on each side of the hit |
+| `position` | int | The hit's character offset in the whole text; `drive_read` takes it |
+| `location` | object | `{ "line"?: int, "offset"?: int, "occurrences"?: int }`; in line-oriented text `offset` is the first hit's character offset in its line and `occurrences` counts the hits the excerpt shows (FR-039). Otherwise `{ "offset" }`, the character offset in the whole text |
+| `context` | string? | Up to 200 characters on each side of the hit, 600 in all; in line-oriented text also at most `context_lines` lines on each side |
 
 A SearchMatch MUST correspond to bytes actually retrieved in this operation. Plays the **evidence** role when returned from `drive_grep` with provenance.
 
@@ -102,7 +103,7 @@ A content-derived result without `file_id` is invalid.
 | `start_time` / `end_time` | datetime | |
 | `result_count` | int | |
 | `status` | enum | `COMPLETE` \| `PARTIAL` \| `EMPTY` \| `ERROR` |
-| `partial_reason` | string? | `max_files` \| `max_bytes` \| `max_matches` \| `max_execution_time` \| `RATE_LIMITED` \| `unsupported_skipped` \| `pagination` (`drive_ls` only) |
+| `partial_reason` | string? | `passage` \| `call_allowance` \| `file_allowance` \| `monthly_allowance` \| `match_too_long` (007) \| `max_files` \| `max_bytes` \| `max_matches` \| `max_execution_time` \| `RATE_LIMITED` \| `unsupported_skipped` \| `pagination` (`drive_ls` only) |
 | `files_scanned` / `bytes_scanned` | int | `drive_grep` only; always present |
 | `next_cursor` | string? | `drive_grep`; a file id (continue after it) or `file_id:N` (continue inside it after N matches) when more remains |
 | `deferred_file_ids` | string[]? | `drive_grep`; searchable files not downloaded on this call because their known size did not fit the bytes left, or the byte cap was reached. Never unsupported files |

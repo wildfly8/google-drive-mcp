@@ -145,3 +145,11 @@ Google 404 after `ALLOW` uses Access Control’s `map_google_error()` — do not
 **Cost**: The walk already lists every folder, one `files.list` each, side by side. Without the name clause those same calls return every file's metadata instead of a few (about 460 files, all within one page of 1000 per folder), so the number of round trips does not change. This replaces the alternative rejected on 2026-11-14 ("it lists every file under the folder on every call").
 
 **Alternatives considered**: Asking Drive first and listing everything only on `EMPTY` (rejected: `dialectic` returned 2 of 3, so a partial miss would stay hidden). Documenting the limit (rejected: agents expect a substring match and treat `EMPTY` as final).
+
+## Decision: passages and excerpts, not files (2026-12-25)
+
+**Rationale**: `drive_read` returned up to 20 MB of a file, so a subscriber could copy `kb` in an afternoon. The owner asked for that to stop. A read is now one passage of 1,200 characters from a `position` that `drive_grep` gives with each match, and a match carries an excerpt instead of whole lines: a paragraph in these essays is one line, so "the whole line" was often a whole section. How much of a document one subscriber can receive in total is decided in [007](../007-content-protection/research.md).
+
+**Consequences**: The wire-size cap for large reads is gone, since no result is large. A long line can now hold several matches, because one excerpt no longer shows all of it.
+
+**Alternatives considered**: Keep whole files and rely on the terms (rejected: nothing would enforce them). Remove `drive_read` (rejected: an answer sometimes needs the paragraph around a match).
