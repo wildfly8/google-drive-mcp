@@ -40,8 +40,8 @@ description: "Task list for Content Protection"
 
 ## Phase 6: Live
 
-- [ ] T018 Deploy, and check that the new revision made its bucket and started (FR-018)
-- [ ] T019 Terms and privacy pages on the public site (FR-014)
+- [x] T018 Deployed (8590dce, CI run 51757178439). The new revision started, which it does only after it has made its bucket and written and read a record there (FR-018). A read by a paying subscriber has not been tried from here
+- [x] T019 Home, terms and privacy pages on the public site (its commit 997f94d) (FR-014)
 
 ## Phase 7: Needs the owner
 
