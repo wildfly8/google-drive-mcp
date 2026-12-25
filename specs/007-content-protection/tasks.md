@@ -47,4 +47,4 @@ description: "Task list for Content Protection"
 
 - [ ] T020 Review the numbers in [plan.md](./plan.md), above all the 40% share (FR-004) and what it means for long-term subscribers
 
-- [ ] T021 (owner decision) Recognize a returning payer by the card (Stripe's card fingerprint), so that a new email address does not give a new share. It stores one more keyed hash per subscriber and needs a line in the privacy policy
+- [x] T021 Closed without building it (owner decision, 2026-12-25). The proposal was: Recognize a returning payer by the card (Stripe's card fingerprint), so that a new email address does not give a new share. It stores one more keyed hash per subscriber and needs a line in the privacy policy

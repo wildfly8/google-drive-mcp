@@ -24,6 +24,7 @@
 - Q: Should tools return only the titles of sources? → A: No. The AI app writes the answer; the server does not (Article IV). With titles alone it would have nothing from `kb` to answer from, and subscribers would be paying for a list of file names. Tools return short excerpts and passages instead, and the total is limited. (Agent's reading of an ambiguous request.)
 - Q: Why not a monthly allowance alone? → A: The essays in `kb`'s root are about 200 KB together. Any monthly amount that is useful for answering questions is larger than that, and one that comes back each month gives everything away in a few months, which is the owner's worry. So the limit that matters is a share of each document that never comes back.
 - Q: What about a subscriber who honestly uses the library for years? → A: Text already received stays free to receive again, but new text from a document stops at the share. This is the price of the protection, and the number is one constant.
+- Q: Why not send the retrieved text only to the AI model and hide it from the user? → A: The server cannot do that. Its result goes to the subscriber's own app, which passes it to the model; the subscriber controls that app, can open the tool result, can ask the model to repeat it, or can use a program with no model at all. MCP has an `audience: ["assistant"]` mark, but it is a hint an app may ignore, so it cannot carry this protection.
 - Q: Can copying be made impossible? → A: No. See Known limits.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -156,7 +157,7 @@ The record of what was released cannot be read or written, for any reason.
 These are stated so that nobody relies on more than this does.
 
 - **Pooling.** Three people with three subscriptions can combine three different shares.
-- **Subscribing again as someone new.** A person who cancels and pays again with another email address, in another browser, is a new Stripe customer with a new share. Three such payments could cover a document. Recognizing the payment card would narrow this; it is not built (T021).
+- **Subscribing again as someone new.** A person who cancels and pays again with another email address, in another browser, is a new Stripe customer with a new share. Three such payments could cover a document. Recognizing the payment card would narrow this; the owner decided not to build it (T021).
 - **What was shown is kept.** A subscriber may save every excerpt they receive. The share limits how much that is.
 - **Inference.** Whether a pattern matches is itself information. A program could test guesses and work out hidden text a few characters at a time. FR-010 and FR-012 make that slow; nothing makes it impossible.
 - **Duplicates.** The share is per file. Two files with the same text have two shares.
