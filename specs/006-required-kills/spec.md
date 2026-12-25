@@ -6,11 +6,11 @@
 
 **Created**: 2026-11-23
 
-**Status**: Drafted and measured by the agent, committed at the owner's request on 2026-11-23. The list in [required-kills.md](./required-kills.md) is a proposal the owner has not yet reviewed item by item (T009). The suite kills all but 11 of its 212 entries, and those 11 are marked as surviving by design (T001-T007). The runner and the exact mutant definitions are in `scripts/required_kills/` (T010).
+**Status**: Drafted and measured by the agent, committed at the owner's request on 2026-11-23. The list in [required-kills.md](./required-kills.md) is a proposal the owner has not yet reviewed item by item (T009). The suite kills all but 11 of its 231 entries, and those 11 are marked as surviving by design (T001-T007). Group G15 was added on 2026-12-25 for constitution Article XVI (T012). The runner and the exact mutant definitions are in `scripts/required_kills/` (T010).
 
 **Input**: User description: "in light of above certifiable agentic AI engineering principle and constraint-based admissible generative modal transition structuralism, what're Required-kill list per invariant in this project?", then "write the closing tests for the real gaps" and "fix the race and commit the required-kills spec". The principle: an agent cannot be verified, but the boundary it works inside can. The human owns the boundary (the invariants, the anti-scenarios and a required-kill list per invariant); agents write code and tests inside it, and a harness the agent cannot edit checks that the tests catch the wrong changes.
 
-**Constitution**: Bound to ratified v2.1.0, Articles I-XV. **PATCH** (Article XIV): this spec adds tests and documentation and changes no behavior or invariant. It does not amend the constitution. It lists, per invariant, the wrong changes a suite must catch.
+**Constitution**: Bound to v3.0.0, Articles I-XVI. **PATCH** (Article XIV): this spec adds tests and documentation and changes no behavior or invariant. It does not amend the constitution. It lists, per invariant, the wrong changes a suite must catch.
 
 **Bounded Context**: Verification (outside the running server; checks that the code the other five specs define keeps doing what they require)
 
@@ -73,7 +73,7 @@ After a change to code under an invariant, the entries for that invariant are ap
 
 ### Functional Requirements
 
-- **FR-001**: Every constitutional invariant that code can break has a group of required kills in [required-kills.md](./required-kills.md): G1 scope, G2 read-only, G3 authentication, G4 paywall, G5 completeness, G6 exactness and determinism, G7 ephemerality and isolation, G8 provenance and citation, G9 failure taxonomy, G10 secrets and logs, G11 abuse limits, G12 documents are data, G13 speed, G14 the OAuth and identity surface.
+- **FR-001**: Every constitutional invariant that code can break has a group of required kills in [required-kills.md](./required-kills.md): G1 scope, G2 read-only, G3 authentication, G4 paywall, G5 completeness, G6 exactness and determinism, G7 ephemerality and isolation, G8 provenance and citation, G9 failure taxonomy, G10 secrets and logs, G11 abuse limits, G12 documents are data, G13 speed, G14 the OAuth and identity surface, G15 content protection (Article XVI).
 - **FR-002**: Each entry has an id, a class, the wrong change in one line a reader can check against the code, and the test that kills it now (or the reason it survives).
 - **FR-003**: Every `must` entry is killed by the suite, or is marked as surviving by design with its reason (FR-004).
 - **FR-004**: An entry that the suite cannot tell from the real code stays on the list, marked as surviving by design, with the reason (equivalent, unreachable, or enforced by a second layer). Removing two redundant layers together is a second-order entry and must be killed.
@@ -87,7 +87,7 @@ After a change to code under an invariant, the entries for that invariant are ap
 
 ### Key Entities
 
-- **Invariant**: a line of the constitution that code can break (Articles I-XV).
+- **Invariant**: a line of the constitution that code can break (Articles I-XVI).
 - **Required kill (entry)**: one wrong change, with an id (`G4-13`), a class, a one-line description and its killer.
 - **Killer**: the test that fails on the entry's change.
 - **Survivor by design**: an entry no test can tell from the real code, with the reason.
@@ -96,7 +96,7 @@ After a change to code under an invariant, the entries for that invariant are ap
 
 ### Measurable Outcomes
 
-- **SC-001**: All `must` entries are killed or marked as surviving by design. At the time of writing 201 of 212 are killed and 11 are marked (9 first-order, 2 second-order).
+- **SC-001**: All `must` entries are killed or marked as surviving by design. As of 2026-12-25, 220 of 231 are killed and 11 are marked (9 first-order, 2 second-order).
 - **SC-002**: Each recorded killer still fails when run alone against its entry's change.
 - **SC-003**: The unmodified suite passes under three parallel measurement workers, with no test excluded.
 

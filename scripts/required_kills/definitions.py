@@ -53,6 +53,7 @@ GAMMAS: dict[str, str] = {
     "G12": "Documents are data, not instructions (Art. VI)",
     "G13": "Speed: the three engineering invariants from the latency fixes",
     "G14": "OAuth and identity surface: no SSRF, no code theft, no account takeover (Art. VII)",
+    "G15": "Not downloadable: a share of each file per subscriber, remembered, fails closed (Art. XVI)",
 }
 
 MUTANTS: list[Mutant] = []
@@ -285,7 +286,7 @@ add("G5-22", "G5", "find: hitting max_results is reported as COMPLETE", [(FD, " 
 add("G5-23", "G5", "find: a cut by time is reported as COMPLETE", [(FD, "    if walk.time_exceeded:\n        return {\n", "    if False:\n        return {\n")])
 add("G5-24", "G5", "find: a rate limit is reported as COMPLETE", [(FD, "    if walk.rate_limited:\n        return {\n", "    if False:\n        return {\n")])
 add("G5-25", "G5", "read: a truncated read is reported as COMPLETE", [(RD, "OperationStatus.PARTIAL.value if truncated else OperationStatus.COMPLETE.value", "OperationStatus.COMPLETE.value")])
-add("G5-26", "G5", "read: a truncated read carries no partial_reason", [(RD, '    if truncated:\n        result["partial_reason"] = PartialReason.max_bytes.value\n', "    if False:\n        pass\n")], sev="should")
+add("G5-26", "G5", "read: a truncated read carries no partial_reason", [(RD, '    if truncated:\n        result["partial_reason"] = reason.value\n', "    if False:\n        pass\n")], sev="should")
 
 # ------------------------------------------------------------- G6 exactness / determinism
 RX = S + "infra/exact_search/regex.py"
@@ -309,7 +310,7 @@ add("G7-01", "G7", "the metadata memo is shared by every call (stale across requ
     killer="tests/contract/test_one_metadata_get_per_id.py::test_the_memo_lasts_one_call")
 add("G7-02", "G7", "the memo hands out its own dict (a caller can change what others see)", [(MEMO, "        return dict(hit)\n", "        return hit\n")], sev="should")
 add("G7-03", "G7", "drive_read keeps the first text it saw per file id (stale after an edit)",
-    [(RD, "MAX_WIRE_BYTES = 30 * 1024 * 1024\n", "_CACHE: dict = {}\nMAX_WIRE_BYTES = 30 * 1024 * 1024\n"),
+    [(RD, "def _now() -> str:\n", "_CACHE: dict = {}\n\n\ndef _now() -> str:\n"),
      (RD, "    text, truncated = exported.text, exported.truncated\n", "    _CACHE.setdefault(file_id, exported)\n    exported = _CACHE[file_id]\n    text, truncated = exported.text, exported.truncated\n")])
 add("G7-04", "G7", "drive_read writes the document text to disk",
     [(RD, "    budget.note_bytes(len(text.encode(\"utf-8\")))\n", "    budget.note_bytes(len(text.encode(\"utf-8\")))\n    open('/tmp/kb-copy-' + file_id, 'w').write(text)\n")])
@@ -380,7 +381,7 @@ add("G11-13", "G11", "grep never charges the byte budget", [(GR, "            bu
 add("G11-14", "G11", "grep returns more matches than max_matches from one file", [(GR, "            raw = raw[:match_room]\n", "            raw = raw\n")])
 add("G11-15", "G11", "grep file cap not enforced", [(GR, "            if files_scanned >= budget.max_files:\n", "            if False:\n")])
 add("G11-16", "G11", "prefetch fetches a file that does not fit the remaining bytes", [(GR, "            if room <= 0 or size is None or size > self._max_file_bytes or size > room:\n", "            if room <= 0 or size is None or size > self._max_file_bytes:\n")])
-add("G11-17", "G11", "read wire cap 30 MiB -> 300 MiB (Cloud Run rejects >32 MiB)", [(RD, "MAX_WIRE_BYTES = 30 * 1024 * 1024\n", "MAX_WIRE_BYTES = 300 * 1024 * 1024\n")])
+add("G11-17", "G11", "read response cap: passage 1,200 -> 1,200,000 characters", [(S + "domain/release.py", "PASSAGE_CHARS = 1_200\n", "PASSAGE_CHARS = 1_200_000\n")])
 add("G11-18", "G11", "/mcp body cap 4 MiB -> 400 MiB", [(LM, "MCP_BODY_LIMIT = 4 * 1024 * 1024\n", "MCP_BODY_LIMIT = 400 * 1024 * 1024\n")])
 add("G11-19", "G11", "/register rate limit 20/h -> 20000/h", [(LM, '    ("POST", "/register"): (20, 3600),\n', '    ("POST", "/register"): (20000, 3600),\n')])
 add("G11-20", "G11", "/token rate limit 600/min -> 600000/min", [(LM, '    ("POST", "/token"): (600, 60),\n', '    ("POST", "/token"): (600000, 60),\n')])
@@ -472,6 +473,30 @@ add("G1-S2", "G1", "second order: rewrite layers 2 and 3 removed together (layer
     _by["G1-10"].edits + _by["G1-11"].edits, expect="survive")
 add("G1-S3", "G1", "second order: rewrite layers 1 and 3 removed together (layer 2 still rewrites the arguments)",
     _by["G1-09"].edits + _by["G1-11"].edits, expect="survive")
+
+# ----------------------------------------------------------------- G15 not downloadable
+RL = S + "domain/release.py"
+LG15 = S + "infra/release_ledger.py"
+CF = S + "infra/config.py"
+add("G15-01", "G15", "the share of a file a subscriber can receive 40% -> 100%", [(RL, "FILE_SHARE_PERCENT = 40\n", "FILE_SHARE_PERCENT = 100\n")])
+add("G15-02", "G15", "new text per month 5 million -> 500 million characters", [(RL, "MONTHLY_CHARS = 5_000_000\n", "MONTHLY_CHARS = 500_000_000\n")])
+add("G15-03", "G15", "new text per call and file 5% -> 100%", [(RL, "CALL_SHARE_PERCENT = 5\n", "CALL_SHARE_PERCENT = 100\n")], sev="should")
+add("G15-04", "G15", "released text is not remembered (every call starts a new share)", [(RL, "            record.files[request.file_id] = seen\n", "")])
+add("G15-05", "G15", "a new month also gives a new share of every file", [(RL, "        record.month, record.month_blocks = month, 0\n", "        record.month, record.month_blocks = month, 0\n        record.files.clear()\n")])
+add("G15-06", "G15", "grep shows a match the release refused", [(GR, "        if reason is None:\n            shown.append(match)\n            continue\n", "        if True:\n            shown.append(match)\n            continue\n")])
+add("G15-07", "G15", "read returns the whole passage whatever the release said", [(RD, "    end, stopped = answer.spans[0].end, answer.spans[0].reason\n", "    stopped = answer.spans[0].reason\n")])
+add("G15-08", "G15", "an unreadable record counts as an empty one (a second share)", [(LG15, '        raise StoreFailed("unreadable record") from exc\n', "        return ReceivedText()\n")])
+add("G15-09", "G15", "records are written without the version check (parallel calls lose each other's use)", [(LG15, "                    self._store.save(subscriber, _encode(record), version)\n", "                    self._store.save(subscriber, _encode(record), self._store.load(subscriber)[1])\n")])
+add("G15-10", "G15", "a refused write still sends the text", [(LG15, "            except StoreFailed as exc:\n                self._fail(batch, exc)\n                return\n", "            except StoreFailed:\n                pass\n")])
+add("G15-11", "G15", "a paid server starts without a place to remember", [(CF, "        if self.mcp_subscription_required and not (\n            self.release_ledger_bucket and self.google_cloud_project\n        ):\n", "        if False:\n")])
+add("G15-12", "G15", "the allowance follows the token, not the subscription (reconnecting renews it)", [(TL, 'str(claims.get("scid") or "")', "str(claims)")])
+add("G15-13", "G15", "drive_read does not use the ledger", [(TL, '                position=args.get("position") or 0,\n                request_id=request_id,\n                release=release,\n', '                position=args.get("position") or 0,\n                request_id=request_id,\n')])
+add("G15-14", "G15", "drive_grep does not use the ledger", [(TL, "                cursor=grep_resume_cursor(args),\n                request_id=request_id,\n                release=release,\n", "                cursor=grep_resume_cursor(args),\n                request_id=request_id,\n")])
+add("G15-15", "G15", "a withheld match says where it is", [(GR, '"reason": reason.value},\n', '"reason": reason.value, "position": match.position},\n')])
+add("G15-16", "G15", "tool calls per subscriber are not limited", [(TL, "    if not runtime.tool_calls.allow(subscriber):\n", "    if False:\n")])
+add("G15-17", "G15", "the server starts without checking that the ledger works", [(SV, "        runtime.ledger.prepare()\n", "")])
+add("G15-18", "G15", "excerpts grow from 600 to 60,000 characters", [(RX, "WINDOW_CHARS = 200\nEXCERPT_CHARS = 600\n", "WINDOW_CHARS = 20_000\nEXCERPT_CHARS = 60_000\n")])
+add("G15-19", "G15", "the ledger bucket may be made public", [(LG15, '                        "publicAccessPrevention": "enforced",\n', "")])
 
 # ------------------------------------------------------------ why the survivors are not gaps
 SURVIVOR_NOTES = {

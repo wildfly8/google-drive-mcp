@@ -29,7 +29,8 @@ id with `S` is a second-order entry: two redundant layers removed together.
 | G12 Documents are data, not instructions (Art. VI) | 3 | 3 | 0 |
 | G13 Speed: the three engineering invariants from the latency fixes | 6 | 6 | 0 |
 | G14 OAuth and identity surface: no SSRF, no code theft, no account takeover (Art. VII) | 23 | 23 | 0 |
-| **all** | **212** | **201** | **11** |
+| G15 Not downloadable: a share of each file per subscriber, remembered, fails closed (Art. XVI) | 19 | 19 | 0 |
+| **all** | **231** | **220** | **11** |
 
 ## G1. Scope: nothing outside kb is ever listed or read (Art. I, VII; AC-FR-025)
 
@@ -165,8 +166,8 @@ id with `S` is a second-order entry: two redundant layers removed together.
 | G5-22 | must | find: hitting max_results is reported as COMPLETE | `test_drive_find.py::test_find_max_results_counts_matches_only` |
 | G5-23 | must | find: a cut by time is reported as COMPLETE | `test_partial_status.py::test_max_execution_time_partial` |
 | G5-24 | must | find: a rate limit is reported as COMPLETE | `test_partial_status.py::test_walk_rate_limit_is_partial_not_error_envelope` |
-| G5-25 | must | read: a truncated read is reported as COMPLETE | `test_large_responses.py::test_quote_heavy_text_is_cut_to_fit_the_response_cap` |
-| G5-26 | should | read: a truncated read carries no partial_reason | `test_large_responses.py::test_quote_heavy_text_is_cut_to_fit_the_response_cap` |
+| G5-25 | must | read: a truncated read is reported as COMPLETE | `test_large_responses.py::test_cjk_drive_read_of_a_large_file_is_one_unescaped_passage` |
+| G5-26 | should | read: a truncated read carries no partial_reason | `test_large_responses.py::test_cjk_drive_read_of_a_large_file_is_one_unescaped_passage` |
 
 ## G6. Exactness and determinism: literal means literal; same order every time (Art. IX)
 
@@ -192,7 +193,7 @@ id with `S` is a second-order entry: two redundant layers removed together.
 |---|---|---|---|
 | G7-01 | must | the metadata memo is shared by every call (stale across requests) | `test_one_metadata_get_per_id.py::test_the_memo_lasts_one_call` |
 | G7-02 | should | the memo hands out its own dict (a caller can change what others see) | `test_one_metadata_get_per_id.py::test_the_memo_asks_the_wrapped_drive_once_and_hands_out_copies` |
-| G7-03 | must | drive_read keeps the first text it saw per file id (stale after an edit) | `test_freshness.py::test_reread_sees_updated_fixture` |
+| G7-03 | must | drive_read keeps the first text it saw per file id (stale after an edit) | `test_not_downloadable.py::test_connecting_again_or_from_another_app_does_not_renew_the_share` |
 | G7-04 | must | drive_read writes the document text to disk | `test_nothing_written_to_disk.py::test_the_four_tools_write_no_file` |
 | G7-05 | must | a request's Drive binding is not cleared at the start of the next request | `test_request_binding_reset.py::test_a_request_does_not_inherit_the_previous_requests_drive` |
 | G7-06 | must | Google credentials are minted once and shared by every request | `test_request_isolation.py::test_overlapping_mints_are_distinct_objects` |
@@ -254,13 +255,13 @@ id with `S` is a second-order entry: two redundant layers removed together.
 | G11-08 | must | the caller's max_matches can raise the cap above 50 | `test_published_limits.py::test_a_caller_cannot_raise_the_match_cap_past_fifty` |
 | G11-09 | must | the caller's max_results can raise the find cap above 40 | `test_published_limits.py::test_a_caller_cannot_raise_the_find_cap_past_forty` |
 | G11-10 | must | validation: max_results ceiling 40 -> 4000 | `test_invalid_argument.py::test_max_results_out_of_range` |
-| G11-11 | must | validation: max_matches ceiling 50 -> 5000 | `test_published_limits.py::test_the_argument_ceilings_are_the_published_numbers` |
+| G11-11 | must | validation: max_matches ceiling 50 -> 5000 | `test_invalid_argument_names_it.py::test_the_message_names_the_argument` |
 | G11-12 | must | validation: max_bytes ceiling 20 MB -> 200 MB | `test_invalid_argument.py::test_max_bytes_out_of_range` |
 | G11-13 | must | grep never charges the byte budget | `test_drive_grep.py::test_folder_grep_defers_file_that_does_not_fit_and_scans_small_first` |
 | G11-14 | must | grep returns more matches than max_matches from one file | `test_drive_grep.py::test_max_matches_inside_a_file_returns_an_in_file_cursor` |
 | G11-15 | must | grep file cap not enforced | `test_drive_grep.py::test_max_files_on_binaries_is_partial_not_unsupported` |
 | G11-16 | must | prefetch fetches a file that does not fit the remaining bytes | `test_drive_grep.py::test_invalid_utf8_does_not_make_a_prefetched_file_deferred` |
-| G11-17 | must | read wire cap 30 MiB -> 300 MiB (Cloud Run rejects >32 MiB) | `test_large_responses.py::test_quote_heavy_text_is_cut_to_fit_the_response_cap` |
+| G11-17 | must | read response cap: passage 1,200 -> 1,200,000 characters | `test_large_responses.py::test_cjk_drive_read_of_a_large_file_is_one_unescaped_passage` |
 | G11-18 | must | /mcp body cap 4 MiB -> 400 MiB | `test_limits_pinned.py::test_the_request_body_caps_are_the_documented_numbers` |
 | G11-19 | must | /register rate limit 20/h -> 20000/h | `test_limits_pinned.py::test_the_rate_limits_per_address_are_the_documented_numbers` |
 | G11-20 | must | /token rate limit 600/min -> 600000/min | `test_limits_pinned.py::test_the_rate_limits_per_address_are_the_documented_numbers` |
@@ -313,6 +314,30 @@ id with `S` is a second-order entry: two redundant layers removed together.
 | G14-22 | should | email restore: the address is left on the identity provider's side | `test_oauth_surface.py::test_the_address_is_not_kept_at_the_identity_provider` |
 | G14-23 | should | resume cookie loses HttpOnly | `test_oauth_surface.py::test_the_cookies_the_server_sets_cannot_be_read_by_scripts` |
 
+## G15. Not downloadable: a share of each file per subscriber, remembered, fails closed (Art. XVI)
+
+| id | class | the wrong change the suite must reject | killed by |
+|---|---|---|---|
+| G15-01 | must | the share of a file a subscriber can receive 40% -> 100% | `test_not_downloadable.py::test_reading_every_position_gives_at_most_the_share` |
+| G15-02 | must | new text per month 5 million -> 500 million characters | `test_published_limits.py::test_the_release_allowances_are_the_published_numbers` |
+| G15-03 | should | new text per call and file 5% -> 100% | `test_not_downloadable.py::test_a_tool_called_without_a_ledger_is_still_limited` |
+| G15-04 | must | released text is not remembered (every call starts a new share) | `test_not_downloadable.py::test_reading_every_position_gives_at_most_the_share` |
+| G15-05 | must | a new month also gives a new share of every file | `test_release.py::test_an_excerpt_is_all_or_nothing_and_a_passage_is_cut_short` |
+| G15-06 | must | grep shows a match the release refused | `test_not_downloadable.py::test_searching_for_everything_gives_at_most_the_share` |
+| G15-07 | must | read returns the whole passage whatever the release said | `test_not_downloadable.py::test_reading_every_position_gives_at_most_the_share` |
+| G15-08 | must | an unreadable record counts as an empty one (a second share) | `test_release_ledger.py::test_no_text_goes_out_when_the_record_cannot_be_updated` |
+| G15-09 | must | records are written without the version check (parallel calls lose each other's use) | `test_release_ledger.py::test_parallel_calls_on_several_instances_never_exceed_the_share` |
+| G15-10 | must | a refused write still sends the text | `test_not_downloadable.py::test_a_failed_ledger_sends_no_text` |
+| G15-11 | must | a paid server starts without a place to remember | `test_not_downloadable.py::test_a_paid_server_needs_somewhere_to_remember` |
+| G15-12 | must | the allowance follows the token, not the subscription (reconnecting renews it) | `test_not_downloadable.py::test_connecting_again_or_from_another_app_does_not_renew_the_share` |
+| G15-13 | must | drive_read does not use the ledger | `test_not_downloadable.py::test_reading_every_position_gives_at_most_the_share` |
+| G15-14 | must | drive_grep does not use the ledger | `test_not_downloadable.py::test_searching_for_everything_gives_at_most_the_share` |
+| G15-15 | must | a withheld match says where it is | `test_not_downloadable.py::test_a_withheld_match_names_the_file_and_nothing_else` |
+| G15-16 | must | tool calls per subscriber are not limited | `test_not_downloadable.py::test_too_many_calls_are_refused_per_subscriber` |
+| G15-17 | must | the server starts without checking that the ledger works | `test_not_downloadable.py::test_the_server_does_not_start_when_the_ledger_cannot_be_used` |
+| G15-18 | must | excerpts grow from 600 to 60,000 characters | `test_drive_grep.py::test_slow_regex_in_text_without_lines_resumes_after_its_matches` |
+| G15-19 | must | the ledger bucket may be made public | `test_release_ledger.py::test_prepare_makes_a_private_bucket_once_and_proves_it_works` |
+
 ## Survivors that are not gaps
 
 | id | the wrong change | why no test tells it from the real code |
@@ -340,6 +365,10 @@ id with `S` is a second-order entry: two redundant layers removed together.
   log redaction masked only the first word after `Authorization:` (fixed in `34fe4a7`), and the access check cancelled its id lookups that had not started when it refused a call, so which calls Drive saw depended on thread timing (fixed in `f222497`; the new `tests/unit/access_control/test_fetching.py` fails on the old code every time).
 - **Final measurement, same day.** All 212 entries (the 208 above and 4 second-order ones) against the suite of 636 tests with nothing excluded, three parallel workers, and every kill re-run alone: 201 killed, 11 survive by design.
   The three entries on request limits (G11-18 to G11-20) were then re-measured after two tests were added that pin the rate limits and body caps by value (638 tests): the rate-limit test counts requests up to the limit, so a limit raised a thousandfold made it run for minutes instead of failing.
+
+- **2026-12-25, content protection (constitution v3.0.0, spec 007).** The agent proposes 19 entries, group G15, for the owner's review. Three entries describe code that changed and were rewritten to the same wrong change: G5-26 and G7-03
+  (new text around the edit) and G11-17, which was the cap that kept a large read under Cloud Run's response limit and is now the length of one passage. None was removed or downgraded. On the first run G15-12 (reconnecting renews the share) survived; a test now closes it.
+  The whole list was then measured again, with every kill re-run alone: 220 of 231 killed, the same 11 survive by design. Two tests were left out of that run, the two that compare this list with the definitions: they cannot pass before the results exist. With the list updated, the whole suite (797 tests) passes with nothing left out.
 
 ## What this list does not cover
 
