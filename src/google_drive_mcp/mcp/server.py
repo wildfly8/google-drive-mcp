@@ -167,6 +167,11 @@ def create_server(runtime: Runtime | None = None) -> MCPServer:
         auth=_auth_settings(settings),
         auth_server_provider=provider,
     )
+    # The tools never change while the server runs, and a listen stream would hold a
+    # Cloud Run slot open until the request timeout. MCPServer always registers the
+    # method and has no public way to leave it out; server/discover offers change
+    # notices only while it is registered.
+    server._lowlevel_server._request_handlers.pop("subscriptions/listen", None)
 
     @server.custom_route("/consent", methods=["GET", "POST"])
     async def consent(request):

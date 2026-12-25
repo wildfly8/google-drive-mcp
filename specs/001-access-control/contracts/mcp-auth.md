@@ -93,6 +93,8 @@ Hosts that implement MCP OAuth 2.1 (ChatGPT custom connectors, Claude connectors
 - `/mcp` checks the access JWT only: signature, `typ`, `iss`, `aud`, `exp`, scope, `client_id`, `jti`. The `Bearer ` prefix is optional. It does not consult the revocation set or the processor, so a revoked access token, or one whose subscription lapsed, works until it expires (at most 1 hour). Refresh and new Connects re-check the subscription.
 - CIMD clients (ChatGPT / Claude published identity URLs) are granted `scope=drive.read` even when their metadata document omits `scope`. Claude always sends `scope=drive.read` on `/authorize` from this server's `scopes_supported`; the MCP SDK otherwise redirects to the callback with `error=invalid_scope`.
 - `GET /mcp` returns **405** (stateless Streamable HTTP). A hanging GET makes Claude's connector probe time out.
+- Change notices are not offered: `server/discover` reports `listChanged` and `subscribe` false, and `subscriptions/listen` answers **404** with JSON-RPC `-32601` (method not found). The tools never change while the server runs, and an open stream would hold a Cloud Run request slot.
+- The `/mcp` wrapper reads the body, passes it on once, then passes on the client's own messages. It MUST NOT report a disconnect the client did not make.
 - The access token is not a Google token and MUST NOT be forwarded to Google.
 - Never a tool argument.
 

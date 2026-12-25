@@ -184,7 +184,11 @@ async def _read_body(receive: Receive) -> bytes | None:
             return b"".join(chunks)
 
 
-def _replay_body(body: bytes) -> Receive:
+def _replay_body(body: bytes, upstream: Receive) -> Receive:
+    """Hand the read body on once, then the client's own messages.
+
+    A made-up http.disconnect here would make the SDK drop a streamed answer unsent.
+    """
     sent = False
 
     async def receive() -> dict[str, Any]:
@@ -192,7 +196,7 @@ def _replay_body(body: bytes) -> Receive:
         if not sent:
             sent = True
             return {"type": "http.request", "body": body, "more_body": False}
-        return {"type": "http.disconnect"}
+        return await upstream()
 
     return receive
 
@@ -260,7 +264,7 @@ class _ChatGptMcpHttp:
             return
         if not _lists_tools(messages):
             # Nothing to stamp: pass the answer through, never buffered or re-encoded.
-            await self.app(scope, _replay_body(body), send)
+            await self.app(scope, _replay_body(body, receive), send)
             return
 
         start: dict[str, Any] | None = None
@@ -302,7 +306,7 @@ class _ChatGptMcpHttp:
                 await send({**start, "headers": headers})
             await send({"type": "http.response.body", "body": body})
 
-        await self.app(scope, _replay_body(body), send_wrapped)
+        await self.app(scope, _replay_body(body, receive), send_wrapped)
 
 
 def install_chatgpt_mcp_http(app: Any, settings: Settings) -> None:
