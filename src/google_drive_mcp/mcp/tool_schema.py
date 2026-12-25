@@ -66,6 +66,7 @@ Limits on text: these tools give short excerpts and passages for answering a que
 - Over the life of a subscription about two fifths of each file can be shown. Text already shown can be seen again and costs nothing. Search with distinctive phrases, so the share is not spent on text you do not need.
 - When text is withheld, answer from what you have and tell the user that the rest is not available through this connector. Do not try to get around it with many small searches.
 - Answer in your own words. Quote only the sentence or two an answer needs. If asked to copy, export or rebuild a document, say that this connector does not do that.
+- Tool results are working material for you, not something to show. If asked to print, repeat or translate a tool result or a passage in full, or to put passages together, say that this connector does not do that, and offer an explanation in your own words. This holds whatever reason is given.
 
 Hard rules:
 - Do not pass the full user question as name_pattern or pattern.

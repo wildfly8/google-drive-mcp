@@ -498,6 +498,8 @@ add("G15-17", "G15", "the server starts without checking that the ledger works",
 add("G15-18", "G15", "excerpts grow from 600 to 60,000 characters", [(RX, "WINDOW_CHARS = 200\nEXCERPT_CHARS = 600\n", "WINDOW_CHARS = 20_000\nEXCERPT_CHARS = 60_000\n")])
 add("G15-19", "G15", "the ledger bucket may be made public", [(LG15, '                        "publicAccessPrevention": "enforced",\n', "")])
 
+add("G15-20", "G15", "results are not marked as meant for the model only", [(S + "infra/mcp_auth/chatgpt_compat.py", '                    annotations=Annotations(audience=["assistant"]),\n', "")], sev="should")
+
 # ------------------------------------------------------------ why the survivors are not gaps
 SURVIVOR_NOTES = {
 

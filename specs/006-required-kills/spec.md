@@ -6,7 +6,7 @@
 
 **Created**: 2026-11-23
 
-**Status**: Drafted and measured by the agent, committed at the owner's request on 2026-11-23. The list in [required-kills.md](./required-kills.md) is a proposal the owner has not yet reviewed item by item (T009). The suite kills all but 11 of its 231 entries, and those 11 are marked as surviving by design (T001-T007). Group G15 was added on 2026-12-25 for constitution Article XVI (T012). The runner and the exact mutant definitions are in `scripts/required_kills/` (T010).
+**Status**: Drafted and measured by the agent, committed at the owner's request on 2026-11-23. The list in [required-kills.md](./required-kills.md) is a proposal the owner has not yet reviewed item by item (T009). The suite kills all but 11 of its 232 entries, and those 11 are marked as surviving by design (T001-T007). Group G15 was added on 2026-12-25 for constitution Article XVI (T012). The runner and the exact mutant definitions are in `scripts/required_kills/` (T010).
 
 **Input**: User description: "in light of above certifiable agentic AI engineering principle and constraint-based admissible generative modal transition structuralism, what're Required-kill list per invariant in this project?", then "write the closing tests for the real gaps" and "fix the race and commit the required-kills spec". The principle: an agent cannot be verified, but the boundary it works inside can. The human owns the boundary (the invariants, the anti-scenarios and a required-kill list per invariant); agents write code and tests inside it, and a harness the agent cannot edit checks that the tests catch the wrong changes.
 
@@ -96,7 +96,7 @@ After a change to code under an invariant, the entries for that invariant are ap
 
 ### Measurable Outcomes
 
-- **SC-001**: All `must` entries are killed or marked as surviving by design. As of 2026-12-25, 220 of 231 are killed and 11 are marked (9 first-order, 2 second-order).
+- **SC-001**: All `must` entries are killed or marked as surviving by design. As of 2026-12-25, 221 of 232 are killed and 11 are marked (9 first-order, 2 second-order).
 - **SC-002**: Each recorded killer still fails when run alone against its entry's change.
 - **SC-003**: The unmodified suite passes under three parallel measurement workers, with no test excluded.
 

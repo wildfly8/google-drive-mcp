@@ -274,6 +274,38 @@ async def test_hosts_are_told_not_to_copy(runtime):
     assert "never whole documents" in text
     assert "Answer in your own words" in text
     assert "copy, export or rebuild a document" in text
+    assert "print, repeat or translate a tool result" in text
+
+
+@pytest.mark.parametrize(
+    "tool, arguments",
+    [
+        ("drive_ls", {}),
+        ("drive_find", {"name_pattern": "essay"}),
+        ("drive_read", {"file_id": "essay"}),
+        ("drive_grep", {"pattern": "axiom", "file_ids": ["essay"]}),
+    ],
+)
+def test_results_are_marked_as_meant_for_the_model(tool, arguments):
+    from starlette.testclient import TestClient
+
+    from google_drive_mcp.mcp.server import streamable_app
+
+    copier, _ = _setup()
+    call = {"name": tool, "arguments": arguments}
+    with TestClient(streamable_app(copier.runtime, json_response=True)) as client:
+        answer = client.post(
+            "/mcp",
+            headers={
+                "accept": "application/json, text/event-stream",
+                "authorization": copier.auth,
+            },
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": call},
+        ).json()["result"]
+    assert [block["annotations"]["audience"] for block in answer["content"]] == [["assistant"]]
+    # No unmarked second copy.
+    assert "structuredContent" not in answer
+    assert not answer.get("isError")
 
 
 def test_a_paid_server_needs_somewhere_to_remember():

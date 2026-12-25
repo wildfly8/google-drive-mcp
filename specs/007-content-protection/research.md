@@ -35,3 +35,9 @@
 ## Decision: do not say where withheld text is
 
 **Rationale**: A place or a count for each withheld match would let a program rebuild the text by asking about one word at a time. A file name and one reason are enough for an honest answer.
+
+## Decision: ask apps to hide results, and rely on nothing but the share
+
+**Rationale**: Subscribers use public chat apps. They do not control the model there, but ChatGPT and Claude.ai both let them open a tool call and read its full result, and MCP gives a server no way to forbid that. The audience mark and the instruction not to print results cost nothing and lower casual copying; what a person can collect is still bounded by the share.
+
+**Alternatives considered**: A model on the server that returns only answers (rejected: Article IV leaves reasoning to the host, the owner would pay for every question, and answers would still need a limit on quoting). Connecting only from ChatGPT and Claude addresses (not done, the owner's decision: it stops simple scripts, but also subscribers on other apps, and the raw result stays visible in both).

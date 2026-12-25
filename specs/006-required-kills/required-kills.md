@@ -29,8 +29,8 @@ id with `S` is a second-order entry: two redundant layers removed together.
 | G12 Documents are data, not instructions (Art. VI) | 3 | 3 | 0 |
 | G13 Speed: the three engineering invariants from the latency fixes | 6 | 6 | 0 |
 | G14 OAuth and identity surface: no SSRF, no code theft, no account takeover (Art. VII) | 23 | 23 | 0 |
-| G15 Not downloadable: a share of each file per subscriber, remembered, fails closed (Art. XVI) | 19 | 19 | 0 |
-| **all** | **231** | **220** | **11** |
+| G15 Not downloadable: a share of each file per subscriber, remembered, fails closed (Art. XVI) | 20 | 20 | 0 |
+| **all** | **232** | **221** | **11** |
 
 ## G1. Scope: nothing outside kb is ever listed or read (Art. I, VII; AC-FR-025)
 
@@ -337,6 +337,7 @@ id with `S` is a second-order entry: two redundant layers removed together.
 | G15-17 | must | the server starts without checking that the ledger works | `test_not_downloadable.py::test_the_server_does_not_start_when_the_ledger_cannot_be_used` |
 | G15-18 | must | excerpts grow from 600 to 60,000 characters | `test_drive_grep.py::test_slow_regex_in_text_without_lines_resumes_after_its_matches` |
 | G15-19 | must | the ledger bucket may be made public | `test_release_ledger.py::test_prepare_makes_a_private_bucket_once_and_proves_it_works` |
+| G15-20 | should | results are not marked as meant for the model only | `test_not_downloadable.py::test_results_are_marked_as_meant_for_the_model` |
 
 ## Survivors that are not gaps
 
@@ -369,6 +370,8 @@ id with `S` is a second-order entry: two redundant layers removed together.
 - **2026-12-25, content protection (constitution v3.0.0, spec 007).** The agent proposes 19 entries, group G15, for the owner's review. Three entries describe code that changed and were rewritten to the same wrong change: G5-26 and G7-03
   (new text around the edit) and G11-17, which was the cap that kept a large read under Cloud Run's response limit and is now the length of one passage. None was removed or downgraded. On the first run G15-12 (reconnecting renews the share) survived; a test now closes it.
   The whole list was then measured again, with every kill re-run alone: 220 of 231 killed, the same 11 survive by design. Two tests were left out of that run, the two that compare this list with the definitions: they cannot pass before the results exist. With the list updated, the whole suite (797 tests) passes with nothing left out.
+
+- **Same day.** G15-20 (results not marked for the model only) proposed, measured and re-run alone: 221 of 232 killed.
 
 ## What this list does not cover
 

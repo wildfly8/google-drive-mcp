@@ -38,6 +38,8 @@ description: "Task list for Content Protection"
 - [x] T016 Propose required kills G15-01 to G15-19 and measure the whole list again (SC-004). G15-12 (reconnecting renews the share) survived at first; `test_connecting_again_or_from_another_app_does_not_renew_the_share` closes it
 - [x] T017 Bring 001 to 006, the README, the project status and the agent rule in line
 
+- [x] T022 Mark every result for the model only, and tell the model not to print results, in `src/google_drive_mcp/infra/mcp_auth/chatgpt_compat.py`, `mcp/tool_schema.py`, `tests/contract/test_not_downloadable.py` (FR-013, FR-020). Proposed required kill: G15-20
+
 ## Phase 6: Live
 
 - [x] T018 Deployed (8590dce, CI run 51757178439). The new revision started, which it does only after it has made its bucket and written and read a record there (FR-018). A read by a paying subscriber has not been tried from here

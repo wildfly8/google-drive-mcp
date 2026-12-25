@@ -27,7 +27,7 @@ from mcp.server.auth.middleware.bearer_auth import RequireAuthMiddleware
 from mcp.server.auth.routes import build_metadata, cors_middleware
 from mcp.server.auth.settings import ClientRegistrationOptions, RevocationOptions
 from mcp.shared.auth import ProtectedResourceMetadata
-from mcp_types import CallToolResult, TextContent
+from mcp_types import Annotations, CallToolResult, TextContent
 from pydantic import AnyHttpUrl
 from starlette.middleware.cors import CORSMiddleware
 from starlette.routing import Route
@@ -80,10 +80,22 @@ def www_authenticate_challenge(
     )
 
 
-def mcp_tool_result(payload: dict[str, Any], settings: Settings) -> dict[str, Any] | CallToolResult:
-    """Keep success payloads as dicts; turn AUTHENTICATION_ERROR into ChatGPT's OAuth signal."""
+def mcp_tool_result(payload: dict[str, Any], settings: Settings) -> CallToolResult:
+    """Mark results as meant for the model; turn AUTHENTICATION_ERROR into ChatGPT's OAuth signal.
+
+    The audience mark is a hint: an app may still show the result to its user, so it protects
+    nothing by itself. The limits in domain/release.py do.
+    """
     if payload.get("category") != "AUTHENTICATION_ERROR":
-        return payload
+        return CallToolResult(
+            content=[
+                TextContent(
+                    type="text",
+                    text=json.dumps(payload, ensure_ascii=False, indent=2),
+                    annotations=Annotations(audience=["assistant"]),
+                )
+            ]
+        )
     challenge = www_authenticate_challenge(settings)
     message = str(payload.get("message") or "Authentication required: no access token provided.")
     return CallToolResult(

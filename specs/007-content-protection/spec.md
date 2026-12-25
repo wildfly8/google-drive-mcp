@@ -25,6 +25,7 @@
 - Q: Why not a monthly allowance alone? → A: The essays in `kb`'s root are about 200 KB together. Any monthly amount that is useful for answering questions is larger than that, and one that comes back each month gives everything away in a few months, which is the owner's worry. So the limit that matters is a share of each document that never comes back.
 - Q: What about a subscriber who honestly uses the library for years? → A: Text already received stays free to receive again, but new text from a document stops at the share. This is the price of the protection, and the number is one constant.
 - Q: Why not send the retrieved text only to the AI model and hide it from the user? → A: The server cannot do that. Its result goes to the subscriber's own app, which passes it to the model; the subscriber controls that app, can open the tool result, can ask the model to repeat it, or can use a program with no model at all. MCP has an `audience: ["assistant"]` mark, but it is a hint an app may ignore, so it cannot carry this protection.
+- Q: Subscribers use public chat apps such as Claude.ai and ChatGPT, so can they not be kept from the text? → A: Not by this server. They do not control the model, but both apps let them open a tool call and read its full result (OpenAI documents this for ChatGPT; on Claude.ai it is the expandable tool block, and a request to let servers switch it off is open). The 40% share stays the protection. FR-013 and FR-020 make the text less visible in apps and models that cooperate.
 - Q: Can copying be made impossible? → A: No. See Known limits.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -124,7 +125,8 @@ The record of what was released cannot be read or written, for any reason.
 
 - **FR-011**: A result with text withheld MUST be `PARTIAL` (unless an earlier reason applies) with one of `call_allowance`, `file_allowance`, `monthly_allowance`, `match_too_long`, and `notice` MUST say it in words. A passage that is not the whole document is `PARTIAL` `passage`.
 - **FR-012**: `drive_grep` MUST name each file with withheld matches once, with one reason, and MUST NOT give a count, a place or any text of them. `drive_read` past the share MUST list up to 20 ranges that can be read again.
-- **FR-013**: The server instructions MUST state these limits, tell the app to answer in its own words and to say when text is not available, and MUST NOT invite it to work around them.
+- **FR-013**: The server instructions MUST state these limits, tell the app to answer in its own words and to say when text is not available, and MUST NOT invite it to work around them. They MUST tell it that tool results are working material, not to be printed, repeated or translated in full for the user.
+- **FR-020**: Every tool result MUST be marked for the model only (MCP `audience: ["assistant"]`). The mark is a hint an app may ignore, so no other requirement here may rely on it.
 - **FR-014**: `/subscribe` MUST tell a buyer, before paying, that the library cannot be downloaded and about how much of each document can be shown. The public site's terms and privacy pages MUST match.
 
 #### The record
