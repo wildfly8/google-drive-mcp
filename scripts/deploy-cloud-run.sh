@@ -148,6 +148,7 @@ if [[ "$ONE_TIME_SETUP" == "1" ]]; then
     --role="roles/run.admin" \
     --quiet >/dev/null || true
 
+  # The runtime account; builds.builder also lets the server keep its release ledger bucket.
   echo "Granting Cloud Build compute SA storage and Artifact Registry access..."
   for role in \
     roles/storage.objectViewer \
@@ -162,8 +163,8 @@ if [[ "$ONE_TIME_SETUP" == "1" ]]; then
   done
 fi
 
-# A 20 MB drive_read holds several copies of its text while it is decoded and
-# serialized (around 100 MB), and two such downloads may run at once per
+# A 20 MB file holds several copies of its text while it is decoded and
+# searched (around 100 MB), and two such downloads may run at once per
 # instance, so 1 GiB leaves room for the other concurrent requests. Concurrency
 # and max instances set a cost ceiling: at most 3 x 10 requests in flight unless
 # overridden. --timeout stays 60 s; Drive HTTP calls give up after 20 s.
@@ -206,6 +207,12 @@ DEPLOY_ENV="${DEPLOY_ENV},DRIVE_ALLOWED_FOLDER_ID=${KB_FOLDER_ID}"
 DEPLOY_ENV="${DEPLOY_ENV},MCP_OAUTH_AUTO_APPROVE=true"
 DEPLOY_ENV="${DEPLOY_ENV},GOOGLE_CLOUD_PROJECT=${PROJECT}"
 DEPLOY_ENV="${DEPLOY_ENV},MCP_STATS_FROM_LOGS=true"
+# Private bucket that remembers how much of each file a subscriber has received, so kb
+# cannot be copied a piece at a time. The server creates it on its first start (the runtime
+# account's cloudbuild.builds.builder role, granted above by the one-time setup, allows it)
+# and refuses to start if it cannot use it; the running revision then keeps serving.
+DEPLOY_ENV="${DEPLOY_ENV},RELEASE_LEDGER_BUCKET=${PROJECT}-onto-kb-ledger"
+DEPLOY_ENV="${DEPLOY_ENV},RELEASE_LEDGER_LOCATION=${REGION}"
 # The paywall is mandatory. Without the Stripe key and price the server would
 # serve kb to anyone, so refuse to deploy instead of failing open.
 if secret_exists STRIPE_SECRET_KEY && secret_exists STRIPE_PRICE_ID; then

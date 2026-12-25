@@ -16,7 +16,11 @@ import regex as regex_engine
 
 from google_drive_mcp.domain.errors import DomainError, ErrorCategory, invalid_argument
 
+# Text shown on each side of a match, and the most one excerpt may hold.
 WINDOW_CHARS = 200
+EXCERPT_CHARS = 600
+# A longer match is reported without its text. Equal to the longest literal pattern.
+MATCH_CHARS_MAX = 512
 # The regex package writes out the minimum of every repeat when it compiles
 # (about 270 bytes each), so (?:a{65535}){65535} would need terabytes.
 MAX_UNROLLED_UNITS = 10_000
@@ -29,6 +33,14 @@ class RawMatch:
     matched_text: str
     location: dict
     context: str | None
+    # Character offsets in the whole text: the match, then the excerpt around it.
+    position: int = 0
+    start: int = 0
+    end: int = 0
+
+    @property
+    def too_long(self) -> bool:
+        return self.context is None
 
 
 class SearchTimeout(TimeoutError):
@@ -99,11 +111,11 @@ def search_text(
     pattern; when it runs out, SearchTimeout carries the matches finished so
     far (in line-oriented text, only whole lines).
     """
-    search, finditer = _timed(compiled, timeout)
+    finditer = _timed(compiled, timeout)
     found: list[RawMatch] = []
     try:
         if line_oriented:
-            _line_matches(text, search, finditer, context_lines, remaining, skip, found)
+            _line_matches(text, finditer, context_lines, remaining, skip, found)
         else:
             _window_matches(text, finditer, remaining, skip, found)
     except TimeoutError as exc:
@@ -116,9 +128,9 @@ def search_text(
 
 
 def _timed(compiled, timeout: float | None):
-    """search and finditer for ``compiled`` that share one deadline."""
+    """finditer for ``compiled`` whose calls share one deadline."""
     if timeout is None or not isinstance(compiled, regex_engine.Pattern):
-        return compiled.search, compiled.finditer
+        return compiled.finditer
     deadline = time.monotonic() + timeout
 
     def left() -> float:
@@ -128,51 +140,66 @@ def _timed(compiled, timeout: float | None):
             raise TimeoutError
         return seconds
 
-    def search(text: str):
-        return compiled.search(text, timeout=left())
-
     def finditer(text: str):
         return compiled.finditer(text, timeout=left())
 
-    return search, finditer
+    return finditer
+
+
+def _side(length: int) -> int:
+    return min(WINDOW_CHARS, (EXCERPT_CHARS - length) // 2)
+
+
+def _excerpt(text: str, start: int, end: int, lo: int, hi: int, location: dict) -> RawMatch:
+    """The match at text[start:end] with the text around it, inside text[lo:hi]."""
+    if end - start > MATCH_CHARS_MAX:
+        return RawMatch("", location, None, position=start, start=start, end=start)
+    side = _side(end - start)
+    lo, hi = max(lo, start - side), min(hi, end + side)
+    return RawMatch(text[start:end], location, text[lo:hi], position=start, start=lo, end=hi)
 
 
 def _line_matches(
-    text: str, search, finditer, context_lines: int, remaining: int, skip: int, found: list
+    text: str, finditer, context_lines: int, remaining: int, skip: int, found: list
 ) -> None:
-    """One match per matching line; further hits on that line only raise occurrences.
+    """One match per excerpt: further hits that it already shows only raise occurrences.
 
-    The context always holds the whole line, so a second hit on it would spend
-    another max_matches slot on text the caller already has.
+    A hit elsewhere on a long line is a match of its own, because the excerpt around the
+    first one does not reach it.
     """
     lines = text.splitlines()
+    starts: list[int] = []
+    offset = 0
+    for whole in text.splitlines(keepends=True):
+        starts.append(offset)
+        offset += len(whole)
     skipped = 0
     for index, line in enumerate(lines):
-        if skipped < skip:
-            if search(line) is not None:
-                skipped += 1
-            continue
-        first = None
-        occurrences = 0
+        # [first hit's span, occurrences], in order. Kept until the line is finished, so a
+        # search that runs out of time returns whole lines only.
+        groups: list[list] = []
+        reach = -1
         for match in finditer(line):
-            if first is None:
-                first = match
-            occurrences += 1
-        if first is None:
+            start, end = match.span()
+            if groups and end <= reach:
+                groups[-1][2] += 1
+                continue
+            if len(found) + len(groups) >= remaining + skip - skipped:
+                break
+            groups.append([start, end, 1])
+            reach = end + max(_side(end - start), 0)
+        if not groups:
             continue
-        start = max(0, index - context_lines)
-        end = min(len(lines), index + context_lines + 1)
-        found.append(
-            RawMatch(
-                matched_text=first.group(0),
-                location={
-                    "line": index + 1,
-                    "offset": first.start(),
-                    "occurrences": occurrences,
-                },
-                context="\n".join(lines[start:end]),
-            )
-        )
+        lo = starts[max(0, index - context_lines)]
+        last = min(len(lines) - 1, index + context_lines)
+        hi = starts[last] + len(lines[last])
+        base = starts[index]
+        for start, end, occurrences in groups:
+            if skipped < skip:
+                skipped += 1
+                continue
+            location = {"line": index + 1, "offset": start, "occurrences": occurrences}
+            found.append(_excerpt(text, base + start, base + end, lo, hi, location))
         if len(found) >= remaining:
             return
 
@@ -183,14 +210,7 @@ def _window_matches(text: str, finditer, remaining: int, skip: int, found: list)
         if skipped < skip:
             skipped += 1
             continue
-        lo = max(0, match.start() - WINDOW_CHARS)
-        hi = min(len(text), match.end() + WINDOW_CHARS)
-        found.append(
-            RawMatch(
-                matched_text=match.group(0),
-                location={"offset": match.start()},
-                context=text[lo:hi],
-            )
-        )
+        start, end = match.span()
+        found.append(_excerpt(text, start, end, 0, len(text), {"offset": start}))
         if len(found) >= remaining:
             return

@@ -53,12 +53,19 @@ and read the essays before the archives.
 Loop (repeat with different terms if needed):
 1. drive_ls or drive_find → file ids (candidates, not evidence)
 2. drive_grep with a short exact phrase taken from the question, preferably on file_ids
-3. drive_read for the full text of one file_id
+3. drive_read for a longer passage around a match (pass its position minus about 400)
 4. If status is PARTIAL, continue; do not treat the result as exhaustive.
    drive_grep may include next_cursor and deferred_file_ids.
    - next_cursor: call drive_grep again with that exact value in the next_cursor argument (cursor is an alias). Same pattern, case_sensitive and regex. Same folder_id (or omit it again), or the same file_ids. The value is a file id, or file_id:N to continue inside that file after a max_matches stop.
-   - deferred_file_ids: those files were not downloaded. Call drive_grep once per id (a single file_id is never deferred; each call still stops at 20 MB).
+   - deferred_file_ids: those files were not downloaded. Call drive_grep once per id (a single file_id is never deferred).
+   - withheld: those files have matches whose text is not shown; notice says why.
 5. If status is EMPTY, that slice finished with zero hits — change the phrase or scope. Do not invent hits. Do not treat EMPTY as covering deferred_file_ids; a deferral is PARTIAL.
+
+Limits on text: these tools give short excerpts and passages for answering a question, never whole documents.
+- A match comes with at most 600 characters around it, and drive_read returns at most 1,200 characters.
+- Over the life of a subscription about two fifths of each file can be shown. Text already shown can be seen again and costs nothing. Search with distinctive phrases, so the share is not spent on text you do not need.
+- When text is withheld, answer from what you have and tell the user that the rest is not available through this connector. Do not try to get around it with many small searches.
+- Answer in your own words. Quote only the sentence or two an answer needs. If asked to copy, export or rebuild a document, say that this connector does not do that.
 
 Hard rules:
 - Do not pass the full user question as name_pattern or pattern.
@@ -67,7 +74,7 @@ Hard rules:
 - drive_ls is immediate children only; drive_find / drive_grep on a folder include descendants.
 - Order: a folder's own files come before anything in its subfolders. drive_ls lists files by name, then folders; drive_find returns shallower files first; a folder grep scans shallower files first, smaller first within a level.
 - The only folder this server may read is kb and its descendants. Omit folder_id to list or search kb. A folder_id or file_id outside kb, or one that does not exist, is AUTHORIZATION_ERROR; nothing outside kb is listed or read. Do not request My Drive root or any other top-level folder.
-- One drive_grep or drive_read returns at most 20 MB. A file at or under that size is complete when you pass that one file_id. A known size that does not fit the remaining bytes is listed in deferred_file_ids and is not downloaded.
+- One drive_grep searches at most 20 MB. A file at or under that size is searched to its end when you pass that one file_id. A known size that does not fit the remaining bytes is listed in deferred_file_ids and is not downloaded.
 - Candidates from drive_find are not quotes. Evidence is drive_read content or drive_grep matches; keep each file_id in your own context to chain calls.
 - No write/delete/share tools exist. Do not ask for them.
 """
@@ -128,26 +135,28 @@ Returns: status, candidates[{file, reason, discovery_method}]. file has id/name/
 """,
 )
 
-DRIVE_READ_TITLE = "Read current file text"
+DRIVE_READ_TITLE = "Read a passage of a file"
 DRIVE_READ_DESCRIPTION = _describe(
-    "Export live text for one file_id from Drive at call time. Evidence; the result names its file for your own tracking.",
+    "Read one passage of up to 1,200 characters from one file, live from Drive. Evidence. It does not return whole files.",
     """\
 When to use:
-- You already have a file_id from ls/find/grep and need the body (or more than grep context).
+- You have a file_id and need more than the excerpt drive_grep gave: pass the match's position minus about 400.
+- You want the opening of a file: omit position.
 - Re-read after Drive changed; there is no MCP cache.
 
 When not to use:
 - You do not have a file_id (discover first).
-- You only need whether a short phrase occurs (drive_grep is cheaper across many files).
+- You want to know where a file says something (drive_grep finds the place).
+- You want to page through a whole file. About two fifths of a file can be read over the life of a subscription; after that only passages already received are returned.
 - The target is a folder_id (folders are not readable as documents).
 
-Example (do): {"file_id": "1abcFileId"}
+Example (do): {"file_id": "1abcFileId", "position": 5200}
 Example (don't): {"file_id": "activity-2025-01-05.md"} — names are not ids. Example (don't): pass a user question; this tool does not search.
 
 Optional content_format: omit for the default export (Docs/Slides text/plain, Sheets csv, text blobs as stored). Unknown or incompatible format → INVALID_ARGUMENT.
-Optional max_bytes: 1..20000000; truncation → PARTIAL (prefix returned).
+Optional max_bytes: a shorter passage.
 
-Returns: status, file_id, file_name, mime_type, modified_time, retrieved_at, content, optional representation / partial_reason. Unsupported types → UNSUPPORTED_MIME_TYPE or FILE_NOT_EXPORTABLE, not empty success.
+Returns: status, file_id, file_name, mime_type, modified_time, retrieved_at, representation, position, end_position, total_characters, content, and partial_reason when content is not the whole file: passage (there is more), max_bytes, file_allowance (this file's share is used; received_ranges lists the parts you can read again) or monthly_allowance. notice explains an allowance. Unsupported types → UNSUPPORTED_MIME_TYPE or FILE_NOT_EXPORTABLE, not empty success.
 """,
 )
 
@@ -159,7 +168,7 @@ DRIVE_GREP_DESCRIPTION = _describe(
     """\
 When to use:
 - Verify a claim with a short distinctive phrase, identifier, title, or term of art taken from the user question.
-- Search known file_ids inside kb (preferred) or all descendants of a folder_id inside kb; omit both to search kb. For a file near 20 MB, pass that one file_id alone so it is not deferred behind smaller files.
+- Search known file_ids inside kb (preferred) or all descendants of a folder_id inside kb; omit both to search kb.
 - Continue a PARTIAL result by passing its next_cursor value as the next_cursor argument.
 - Use case_sensitive=false for natural-language terms; keep true for symbols that must match exactly.
 - Set regex=true only for a real regular expression, never for a plain phrase.
@@ -174,21 +183,21 @@ Example (do): {"pattern": "Vicious Circle Principle", "file_ids": ["1abcFileId"]
 Example (don't): {"pattern": "what role does pure mathematics play in the philosophy of mathematics?"} — a question, not an exact phrase in any file.
 
 If both folder_id and file_ids are set, every named id must be in that folder or the call is AUTHORIZATION_ERROR.
-Folder walks scan the folder's own files first, then each level down, known-smaller first within a level, and keep the 20 MB per-file cap. A file whose known size does not fit the bytes still left in this call is not downloaded; its id is in deferred_file_ids (PARTIAL, partial_reason max_bytes). Grep each deferred id on its own. One call scans up to 200 files. A single file_id is never deferred.
+Folder walks scan the folder's own files first, then each level down, known-smaller first within a level. A file that does not fit this call's 20 MB is not downloaded; its id is in deferred_file_ids (PARTIAL, partial_reason max_bytes). Grep each deferred id on its own. One call scans up to 200 files.
 
-Continuing: a call that stops early returns next_cursor when there is a place to continue from. Pass it back unchanged as the next_cursor argument (or cursor) with the same pattern, case_sensitive, regex and scope. No next_cursor after a stop means a byte-cap stop (grep deferred_file_ids instead), or a fresh call whose listing was cut or whose first download was rate limited: repeat the call. A continuation rate limited before it handles any file returns its own cursor again: retry it. Stopping at exactly max_matches with nothing left is COMPLETE unless unsupported files were also skipped (PARTIAL unsupported_skipped).
+Continuing: a call that stops early returns next_cursor when there is a place to continue from. Pass it back unchanged as the next_cursor argument (or cursor) with the same pattern, case_sensitive, regex and scope. No next_cursor after a stop means a byte-cap stop (grep deferred_file_ids instead), or a fresh call that was cut or rate limited early: repeat the call. PARTIAL unsupported_skipped means only that some files hold no text.
 
-pattern is at most 512 characters (literal or regex). A regex runs under the call's time cap: one \
-too slow to finish stops with PARTIAL, partial_reason max_execution_time, keeps the matches it \
-finished, and its next_cursor continues in the file it stopped in (none if that was a fresh call's \
-first file: repeat the call). If it stops at the same place again, simplify the regex (avoid nested \
-quantifiers such as (a|aa)+). A regex whose counted repeats ({n}) multiply out past 10,000 is \
-INVALID_ARGUMENT.
+pattern is at most 512 characters (literal or regex). A regex too slow to finish stops with \
+PARTIAL, partial_reason max_execution_time, and keeps the matches it finished; if it stops at the \
+same place again, simplify it (avoid nested quantifiers such as (a|aa)+). Counted repeats ({n}) \
+that multiply out past 10,000 are INVALID_ARGUMENT.
 
-One match per matching line: location.line and location.offset give the first hit on that line, location.occurrences counts every hit on it, and the context holds the whole line. max_matches counts lines, not hits. Sheets, Slides, CSV and JSON have no lines: each hit is its own match, with up to 200 characters of context on each side and location.offset only.
+A match is an excerpt: the first hit with up to 200 characters on each side (within context_lines). Hits it already shows are counted in location.occurrences; a hit further along a long line is its own match. position is the hit's offset in the file, for drive_read. Sheets, Slides, CSV and JSON have no lines: every hit is its own match.
+
+New text counts against each file's share (see the server instructions), and one call adds about 1,200 new characters per file, more for a long file. withheld lists files with matches not shown: call_allowance (repeat the call), file_allowance, monthly_allowance, or match_too_long (over 512 characters: drop .* at the ends).
 
 EMPTY means that slice finished with zero hits and nothing deferred — never a fabricated match.
 
-Returns: status, files_scanned, bytes_scanned, optional partial_reason / next_cursor / deferred_file_ids, matches[{file_id,file_name,mime_type,modified_time,retrieved_at,pattern,matched_text,location,context}].
+Returns: status, files_scanned, bytes_scanned, optional partial_reason / next_cursor / deferred_file_ids / withheld[{file_id,file_name,reason}] / notice, matches[{file_id,file_name,mime_type,modified_time,retrieved_at,pattern,matched_text,position,location,context}].
 """,
 )

@@ -16,8 +16,10 @@ from google_drive_mcp.infra.config import Settings
 from google_drive_mcp.infra.google_auth.refresh_token import mint_readonly_credentials
 from google_drive_mcp.infra.google_drive.memo import MemoDrive
 from google_drive_mcp.infra.logging import log_chain_event
+from google_drive_mcp.infra.release_ledger import ReleaseLedger
 from google_drive_mcp.infra.mcp_auth.tokens import verify_authorization_header
 from google_drive_mcp.infra.telemetry.recorder import ConnectRecorder
+from google_drive_mcp.mcp.limits import ToolCallLimit
 
 _authorization: ContextVar[str | None] = ContextVar("mcp_authorization", default=None)
 _request_id: ContextVar[str] = ContextVar("mcp_request_id", default="")
@@ -65,11 +67,14 @@ class Runtime:
         telemetry: ConnectRecorder | None = None,
         billing: BillingGateway | None = None,
         email_link: Any | None = None,
+        ledger: ReleaseLedger | None = None,
     ) -> None:
         self.settings = settings
         self.drive = drive
         self.telemetry = telemetry or ConnectRecorder()
         self.billing = billing or InactiveBilling()
+        self.ledger = ledger or ReleaseLedger()
+        self.tool_calls = ToolCallLimit()
         from google_drive_mcp.infra.billing.email_link import InactiveEmailLink
 
         self.email_link = email_link or InactiveEmailLink()

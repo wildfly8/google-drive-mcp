@@ -34,6 +34,10 @@ class Settings(BaseModel):
     stripe_price_id: str = ""
     # Google Identity Platform key for emailed sign-in links (subscription restore).
     identity_toolkit_api_key: SecretStr = SecretStr("")
+    # Cloud Storage bucket that remembers which text each subscriber has received.
+    release_ledger_bucket: str = ""
+    release_ledger_location: str = "us-central1"
+    google_cloud_project: str = ""
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -61,6 +65,11 @@ class Settings(BaseModel):
             identity_toolkit_api_key=SecretStr(
                 os.environ.get("IDENTITY_TOOLKIT_API_KEY", "").strip()
             ),
+            release_ledger_bucket=os.environ.get("RELEASE_LEDGER_BUCKET", "").strip(),
+            release_ledger_location=(
+                os.environ.get("RELEASE_LEDGER_LOCATION", "").strip() or "us-central1"
+            ),
+            google_cloud_project=os.environ.get("GOOGLE_CLOUD_PROJECT", "").strip(),
         )
 
     @classmethod
@@ -110,6 +119,20 @@ class Settings(BaseModel):
             raise ValueError(
                 "MCP_OAUTH_SIGNING_KEY (or, if unset, MCP_AUTH_TOKEN) must be a random "
                 "secret of at least 32 characters; tokens could be forged otherwise."
+            )
+
+    def require_release_ledger(self) -> None:
+        """Raise ValueError if a paid server could not remember what it has handed out.
+
+        Without the bucket each instance would forget on restart, and a subscriber could
+        copy kb by waiting.
+        """
+        if self.mcp_subscription_required and not (
+            self.release_ledger_bucket and self.google_cloud_project
+        ):
+            raise ValueError(
+                "RELEASE_LEDGER_BUCKET and GOOGLE_CLOUD_PROJECT must be set when "
+                "MCP_SUBSCRIPTION_REQUIRED is on."
             )
 
     def __repr__(self) -> str:

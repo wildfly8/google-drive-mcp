@@ -11,9 +11,8 @@ ChatGPT developer-mode plugins and Claude custom connectors:
 3. Advertise root-level ``securitySchemes``. Unauthenticated ``drive_*`` calls
    return HTTP 401 + ``WWW-Authenticate`` (Claude lazy-auth). JSON-RPC
    ``isError`` + ``_meta["mcp/www_authenticate"]`` remains the in-process fallback.
-   Only a ``tools/list`` answer is buffered and rewritten. Every other answer (a
-   20 MB ``drive_read`` included) streams through unchanged, so it stays near its
-   UTF-8 size and under Cloud Run's 32 MiB response cap.
+   Only a ``tools/list`` answer is buffered and rewritten. Every other answer
+   streams through unchanged, so it stays near its UTF-8 size.
 4. ``GET /mcp`` returns 405 immediately. Stateless Streamable HTTP has no SSE
    listen stream; a hanging GET makes Claude's connector probe time out.
 """

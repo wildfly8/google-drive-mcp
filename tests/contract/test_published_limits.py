@@ -1,10 +1,10 @@
 """The per-call ceilings are the documented ones, and a caller cannot raise them.
 
 The tool schemas publish a ceiling for max_results (40), max_matches (50) and max_bytes
-(20 MB), and the instructions promise at most 20 MB per call; the 200-file and 25 s caps are
-the server's own. Together they stand between a subscriber and a bulk copy of kb, so each is
-pinned by value here, and by behaviour: the cap stops the call, and asking for more is
-refused or clamped.
+(20 MB), and the instructions promise that a search covers at most 20 MB per call; the
+200-file and 25 s caps are the server's own. Each is pinned by value here, and by behaviour:
+the cap stops the call, and asking for more is refused or clamped. What stands between a
+subscriber and a copy of kb is the release allowance (test_not_downloadable.py).
 """
 
 from __future__ import annotations
@@ -12,8 +12,10 @@ from __future__ import annotations
 import pytest
 
 from fakes.fake_drive import FOLDER_MIME, FakeDrive, FakeFile
-from google_drive_mcp.domain import budgets
+from google_drive_mcp.domain import budgets, release
+from google_drive_mcp.infra.exact_search.regex import EXCERPT_CHARS, MATCH_CHARS_MAX
 from google_drive_mcp.mcp import validation
+from google_drive_mcp.mcp.limits import TOOL_CALL_LIMITS
 from google_drive_mcp.mcp.tools import handle_tool
 from google_drive_mcp.retrieval.find import drive_find
 from google_drive_mcp.retrieval.grep import drive_grep
@@ -29,6 +31,15 @@ def test_the_limits_are_the_published_numbers():
     assert budgets.MAX_BYTES_PER_FILE == 20_000_000
     assert budgets.MAX_EXPORT_SIZE == 20_000_000
     assert budgets.MAX_EXECUTION_TIME == 25.0
+
+
+def test_the_release_allowances_are_the_published_numbers():
+    assert release.PASSAGE_CHARS == 1_200
+    assert release.FILE_SHARE_PERCENT == 40
+    assert release.CALL_SHARE_PERCENT == 5
+    assert release.MONTHLY_CHARS == 5_000_000
+    assert (EXCERPT_CHARS, MATCH_CHARS_MAX) == (600, 512)
+    assert TOOL_CALL_LIMITS == ((120, 60), (600, 3600))
 
 
 def test_the_argument_ceilings_are_the_published_numbers():

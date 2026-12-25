@@ -1,4 +1,4 @@
-"""drive_grep: fetch → exact search → provenance → discard bytes.
+"""drive_grep: fetch → exact search → release excerpts → provenance → discard bytes.
 
 No module-level file_id→bytes cache. Walk and multi-target export 429 → PARTIAL RATE_LIMITED.
 Small files are downloaded ahead on worker threads; the scan order stays fixed:
@@ -22,8 +22,15 @@ from google_drive_mcp.domain.budgets import (
 from google_drive_mcp.domain.errors import DomainError, ErrorCategory, invalid_argument
 from google_drive_mcp.domain.matches import SearchMatch
 from google_drive_mcp.domain.operation import OperationStatus, PartialReason
+from google_drive_mcp.domain.release import (
+    FileRequest,
+    Release,
+    notice_for,
+    release_without_record,
+)
 from google_drive_mcp.domain.retrieval_scope import RetrievalScope
 from google_drive_mcp.infra.exact_search.regex import (
+    RawMatch,
     SearchTimeout,
     compile_pattern,
     search_text,
@@ -81,6 +88,7 @@ def _coverage(
     partial_reason: str | None = None,
     deferred_file_ids: list[str] | None = None,
     next_cursor: str | None = None,
+    withheld: list[dict] | None = None,
 ) -> dict:
     body: dict = {
         "status": status.value,
@@ -94,7 +102,62 @@ def _coverage(
         body["deferred_file_ids"] = deferred_file_ids
     if next_cursor:
         body["next_cursor"] = next_cursor
+    if withheld:
+        body["withheld"] = withheld
+        body["notice"] = notice_for(PartialReason(withheld[0]["reason"]))
     return body
+
+
+# Reasons in the order a host should hear them: the ones no retry changes come first.
+_WITHHELD_ORDER = (
+    PartialReason.file_allowance,
+    PartialReason.monthly_allowance,
+    PartialReason.call_allowance,
+    PartialReason.match_too_long,
+)
+
+
+def _release_matches(
+    hits: list[tuple[SearchMatch, RawMatch, int]], release: Release
+) -> tuple[list[SearchMatch], list[dict]]:
+    """The matches whose excerpts may be shown, and the files with matches that may not.
+
+    A file is named once with one reason and no count or place: those would let a caller
+    work out withheld text from many searches.
+    """
+    by_file: dict[str, list[int]] = {}
+    for n, (match, raw, _total) in enumerate(hits):
+        if not raw.too_long:
+            by_file.setdefault(match.file_id, []).append(n)
+    requests = [
+        FileRequest(
+            file_id=file_id,
+            total_chars=hits[at[0]][2],
+            spans=tuple((hits[n][1].start, hits[n][1].end) for n in at),
+        )
+        for file_id, at in by_file.items()
+    ]
+    reasons: dict[int, PartialReason | None] = {}
+    if requests:
+        for at, answer in zip(by_file.values(), release(requests), strict=True):
+            reasons.update(zip(at, (span.reason for span in answer.spans), strict=True))
+    shown: list[SearchMatch] = []
+    withheld: dict[str, dict] = {}
+    for n, (match, _raw, _total) in enumerate(hits):
+        reason = reasons.get(n, PartialReason.match_too_long)
+        if reason is None:
+            shown.append(match)
+            continue
+        entry = withheld.setdefault(
+            match.file_id,
+            {"file_id": match.file_id, "file_name": match.file_name, "reason": reason.value},
+        )
+        if _WITHHELD_ORDER.index(reason) < _WITHHELD_ORDER.index(PartialReason(entry["reason"])):
+            entry["reason"] = reason.value
+    listed = sorted(
+        withheld.values(), key=lambda e: _WITHHELD_ORDER.index(PartialReason(e["reason"]))
+    )
+    return shown, listed
 
 
 class _Prefetch:
@@ -240,6 +303,7 @@ def drive_grep(
     cursor: str | None = None,
     budget: Budget | None = None,
     request_id: str | None = None,
+    release: Release = release_without_record,
 ) -> dict:
     budget = budget or Budget(max_files=GREP_MAX_FILES)
     if max_matches is not None:
@@ -295,7 +359,8 @@ def drive_grep(
         start = ids.index(resume_id)
         files = files[start:] if skip else files[start + 1 :]
 
-    matches: list[SearchMatch] = []
+    # Each match with its excerpt's place and the length of its file's text.
+    matches: list[tuple[SearchMatch, RawMatch, int]] = []
     skipped_unsupported = 0
     searchable = 0
     files_scanned = 0
@@ -472,19 +537,19 @@ def drive_grep(
             raw = raw[:match_room]
             retrieved_at = _now()
             for item in raw:
-                matches.append(
-                    SearchMatch(
-                        file_id=file.id,
-                        file_name=file.name,
-                        mime_type=file.mime_type,
-                        modified_time=file.modified_time,
-                        retrieved_at=retrieved_at,
-                        pattern=pattern,
-                        matched_text=item.matched_text,
-                        location=item.location,
-                        context=item.context,
-                    )
+                match = SearchMatch(
+                    file_id=file.id,
+                    file_name=file.name,
+                    mime_type=file.mime_type,
+                    modified_time=file.modified_time,
+                    retrieved_at=retrieved_at,
+                    pattern=pattern,
+                    matched_text=item.matched_text,
+                    position=item.position,
+                    location=item.location,
+                    context=item.context,
                 )
+                matches.append((match, item, len(exported.text)))
             budget.note_matches(len(raw))
             if timed_out:
                 stopped_for_time = True
@@ -517,7 +582,8 @@ def drive_grep(
         if prefetch is not None:
             prefetch.close()
 
-    wire = [m.to_wire() for m in matches]
+    shown, withheld = _release_matches(matches, release)
+    wire = [m.to_wire() for m in shown]
     rate_limited = walk.rate_limited or download_rate_limited
     stopped = (
         rate_limited
@@ -561,6 +627,7 @@ def drive_grep(
         "bytes_scanned": budget.bytes_seen,
         "deferred_file_ids": deferred,
         "next_cursor": next_cursor,
+        "withheld": withheld,
     }
     if rate_limited:
         return _coverage(
@@ -598,6 +665,10 @@ def drive_grep(
             status=OperationStatus.PARTIAL,
             partial_reason=PartialReason.max_files.value,
             **common,
+        )
+    if withheld:
+        return _coverage(
+            status=OperationStatus.PARTIAL, partial_reason=withheld[0]["reason"], **common
         )
     if skipped_unsupported and (searchable or cursor):
         return _coverage(

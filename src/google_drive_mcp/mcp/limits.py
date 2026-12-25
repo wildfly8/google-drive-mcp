@@ -31,6 +31,21 @@ RATE_LIMITS: dict[tuple[str, str], tuple[int, int]] = {
     ("POST", "/visit"): (60, 60),
 }
 
+# Tool calls per subscriber, per instance: (calls, window in seconds). A search that matches
+# or not says something about text it does not show, so many small searches are bounded too.
+TOOL_CALL_LIMITS = ((120, 60), (600, 3600))
+
+
+class ToolCallLimit:
+    def __init__(self) -> None:
+        self._hits = _RateLimit()
+
+    def allow(self, subscriber: str) -> bool:
+        return all(
+            self._hits.allow(f"{window}:{subscriber}", calls, window)
+            for calls, window in TOOL_CALL_LIMITS
+        )
+
 
 def body_limit(path: str) -> int:
     if path == "/mcp" or path.startswith("/mcp/"):

@@ -7,14 +7,17 @@ are registered. No mutating tools exist.
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from typing import Any
 
 from google_drive_mcp.domain.connect_telemetry import host_family_from_client_id
 from google_drive_mcp.domain.errors import DomainError, ErrorCategory, envelope, invalid_argument
+from google_drive_mcp.domain.release import FileRelease, FileRequest
 from google_drive_mcp.domain.retrieval_scope import apply_allowed_folder
 from google_drive_mcp.infra.logging import log_chain_event, log_retrieval
 from google_drive_mcp.infra.mcp_auth.bearer import extract_bearer
 from google_drive_mcp.infra.mcp_auth.tokens import (
+    release_key,
     verify_access_claims,
     verify_authorization_header,
 )
@@ -47,7 +50,7 @@ TOOL_ARGUMENTS: dict[str, frozenset[str]] = {
             "max_results",
         }
     ),
-    "drive_read": frozenset({"file_id", "content_format", "max_bytes"}),
+    "drive_read": frozenset({"file_id", "content_format", "max_bytes", "position"}),
     "drive_grep": frozenset(
         {
             "pattern",
@@ -78,6 +81,12 @@ def _note_drive_first_use(runtime: Runtime, authorization: str | None) -> None:
     )
 
 
+def _subscriber(runtime: Runtime, authorization: str | None) -> str:
+    """Whose allowance this call uses. Tokens without a subscription share one."""
+    claims = verify_access_claims(extract_bearer(authorization), runtime.settings) or {}
+    return release_key(runtime.settings, str(claims.get("scid") or ""))
+
+
 def handle_tool(
     runtime: Runtime,
     name: str,
@@ -100,6 +109,13 @@ def handle_tool(
             category="AUTHENTICATION_ERROR",
         )
         return envelope(ErrorCategory.AUTHENTICATION_ERROR, request_id=rid).to_dict()
+    subscriber = _subscriber(runtime, authorization)
+    if not runtime.tool_calls.allow(subscriber):
+        return envelope(
+            ErrorCategory.RATE_LIMITED,
+            message="Too many tool calls for this subscription. Wait a few minutes.",
+            request_id=rid,
+        ).to_dict()
     if name in READ_ONLY_TOOLS:
         _note_drive_first_use(runtime, authorization)
     try:
@@ -121,6 +137,9 @@ def handle_tool(
         if err.request_id is None:
             err = envelope(err.category, message=err.message, request_id=rid)
         return err.to_dict()
+
+    def release(requests: Sequence[FileRequest]) -> list[FileRelease]:
+        return runtime.ledger.release(subscriber, requests)
 
     def body() -> dict[str, Any]:
         if name == SCOPE_PROBE:
@@ -155,7 +174,9 @@ def handle_tool(
                 file_id=args["file_id"],
                 content_format=args.get("content_format"),
                 max_bytes=args.get("max_bytes"),
+                position=args.get("position") or 0,
                 request_id=request_id,
+                release=release,
             )
         if name == "drive_grep":
             validate_grep_args(args)
@@ -170,6 +191,7 @@ def handle_tool(
                 max_matches=args.get("max_matches"),
                 cursor=grep_resume_cursor(args),
                 request_id=request_id,
+                release=release,
             )
         raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
 

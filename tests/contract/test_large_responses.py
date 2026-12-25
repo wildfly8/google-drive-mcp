@@ -1,7 +1,7 @@
 """/mcp answers stay near their UTF-8 size; only tools/list is rewritten.
 
-Cloud Run caps an HTTP/1 response at 32 MiB. A 19.5 MB CJK drive_read must not
-be re-encoded with \\uXXXX escapes (about 39 MB) on its way out.
+A read of a 19.5 MB file answers with one passage, whatever the file's size, and CJK text
+is not re-encoded with \\uXXXX escapes on its way out.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ HEADERS_JSON = {
     "accept": "application/json, text/event-stream",
     "content-type": "application/json",
 }
-CLOUD_RUN_RESPONSE_CAP = 32 * 1024 * 1024
+PASSAGE_CHARS = 1_200
 
 
 def _cjk_text(target_bytes: int) -> str:
@@ -30,7 +30,7 @@ def _cjk_text(target_bytes: int) -> str:
     return (line * repeat)[: target_bytes // 3]
 
 
-def test_cjk_drive_read_body_stays_near_its_utf8_size(runtime, fake_drive: FakeDrive, authz):
+def test_cjk_drive_read_of_a_large_file_is_one_unescaped_passage(runtime, fake_drive: FakeDrive, authz):
     text = _cjk_text(19_500_000)
     utf8_size = len(text.encode("utf-8"))
     assert 19_000_000 < utf8_size <= 19_500_000
@@ -52,12 +52,13 @@ def test_cjk_drive_read_body_stays_near_its_utf8_size(runtime, fake_drive: FakeD
         )
     assert response.status_code == 200
     body = response.content
-    assert len(body) < CLOUD_RUN_RESPONSE_CAP
-    # Roughly the UTF-8 size: the text is never \uXXXX-escaped.
-    assert len(body) < utf8_size * 1.05
+    assert b"\\u" not in body
     result = json.loads(json.loads(body)["result"]["content"][0]["text"])
-    assert result["status"] == "COMPLETE"
-    assert result["content"] == text
+    assert result["status"] == "PARTIAL" and result["partial_reason"] == "passage"
+    assert result["content"] == text[:PASSAGE_CHARS]
+    assert result["total_characters"] == len(text)
+    # The passage and its provenance, not the file.
+    assert len(body) < PASSAGE_CHARS * 3 + 2_000
 
 
 def test_tools_list_keeps_security_schemes_and_raw_utf8(runtime):
@@ -191,34 +192,3 @@ async def test_batch_with_tools_list_is_stamped(settings):
     assert stamped[0]["result"]["tools"][0]["securitySchemes"] == oauth_security_schemes()
     assert stamped[1] == {"jsonrpc": "2.0", "id": 2, "result": {}}
     assert "列 →".encode() in body
-
-
-def test_quote_heavy_text_is_cut_to_fit_the_response_cap(runtime, fake_drive: FakeDrive, authz):
-    # Typical quoted CSV: under the 20 MB content cap, but each quote costs 4 bytes
-    # once escaped twice, so the whole file would make a ~33 MiB response.
-    row = '"2024-01-05","ACME, Inc.","Widget ""Pro""","12.50"\n'
-    text = row * (19_900_000 // len(row))
-    assert len(text.encode("utf-8")) < 20_000_000
-    fake_drive.add(
-        FakeFile(
-            id="orders", name="orders.csv", mime_type="text/csv", parents=["root"], content=text
-        )
-    )
-    with TestClient(streamable_app(runtime, json_response=True)) as client:
-        response = client.post(
-            "/mcp",
-            headers={**HEADERS_JSON, "authorization": authz},
-            json={
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": "tools/call",
-                "params": {"name": "drive_read", "arguments": {"file_id": "orders"}},
-            },
-        )
-    assert response.status_code == 200
-    assert len(response.content) < CLOUD_RUN_RESPONSE_CAP
-    result = json.loads(json.loads(response.content)["result"]["content"][0]["text"])
-    assert result["status"] == "PARTIAL"
-    assert result["partial_reason"] == "max_bytes"
-    assert text.startswith(result["content"])
-    assert len(result["content"]) > len(text) // 3  # cut to fit, not emptied

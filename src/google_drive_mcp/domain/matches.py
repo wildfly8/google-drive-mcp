@@ -15,6 +15,7 @@ class SearchMatch(BaseModel):
     retrieved_at: str
     pattern: str
     matched_text: str
+    position: int = 0
     location: dict
     context: str | None = None
 
@@ -27,6 +28,7 @@ class SearchMatch(BaseModel):
             "retrieved_at": self.retrieved_at,
             "pattern": self.pattern,
             "matched_text": self.matched_text,
+            "position": self.position,
             "location": self.location,
         }
         if self.context is not None:

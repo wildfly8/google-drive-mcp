@@ -54,6 +54,12 @@ def subscriber_hash(settings: Settings, scid: str) -> str:
     return b64url_encode(hmac.new(signing_key(settings), message, hashlib.sha256).digest())
 
 
+def release_key(settings: Settings, scid: str) -> str:
+    """Name of a subscriber's release record: keyed, and not the value used in URLs."""
+    message = b"release-scid:" + scid.encode("utf-8")
+    return b64url_encode(hmac.new(signing_key(settings), message, hashlib.sha256).digest())
+
+
 def _base_claims(
     settings: Settings,
     *,

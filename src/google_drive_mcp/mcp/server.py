@@ -16,6 +16,7 @@ from google_drive_mcp.access_control.allowed_folder import check_allowed_folder
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 
+from google_drive_mcp.domain.release import PASSAGE_CHARS
 from google_drive_mcp.infra.billing.entitlement import (
     COOKIE_NAME,
     ENTITLEMENT_TTL,
@@ -52,6 +53,7 @@ from google_drive_mcp.infra.mcp_auth.setup import setup_get
 from google_drive_mcp.infra.mcp_auth.stats import stats_get, stats_snapshot
 from google_drive_mcp.infra.mcp_auth.provider import DriveMcpOAuthProvider
 from google_drive_mcp.infra.mcp_auth.tokens import MCP_OAUTH_SCOPE, issuer_url, resource_url
+from google_drive_mcp.infra.release_ledger import CloudStorageStore, ReleaseLedger
 from google_drive_mcp.infra.telemetry.site_visits import visit_post
 from google_drive_mcp.mcp.headers import SecurityHeadersMiddleware
 from google_drive_mcp.mcp.limits import RequestLimits
@@ -107,13 +109,26 @@ def build_runtime(settings: Settings | None = None, drive: Any | None = None) ->
         settings.require_allowed_folder()
         # Never sign tokens and cookies with a guessable key.
         settings.require_signing_material()
+        # Never sell access to text without remembering how much of it went out.
+        settings.require_release_ledger()
     billing = None
     if settings.stripe_secret_key.get_secret_value().strip():
         billing = StripeHttpGateway(settings)
     email_link = None
     if settings.identity_toolkit_api_key.get_secret_value().strip():
         email_link = IdentityPlatformEmailLink(settings)
-    return Runtime(settings=settings, drive=drive, billing=billing, email_link=email_link)
+    ledger = None
+    if settings.release_ledger_bucket:
+        ledger = ReleaseLedger(
+            CloudStorageStore(
+                bucket=settings.release_ledger_bucket,
+                project=settings.google_cloud_project,
+                location=settings.release_ledger_location,
+            )
+        )
+    return Runtime(
+        settings=settings, drive=drive, billing=billing, email_link=email_link, ledger=ledger
+    )
 
 
 def _authorization_from_ctx(ctx: Any) -> str | None:
@@ -426,9 +441,22 @@ def create_server(runtime: Runtime | None = None) -> MCPServer:
                 default=None,
                 ge=MAX_BYTES_MIN,
                 le=MAX_BYTES_MAX,
-                description=f"Cap exported bytes ({MAX_BYTES_MIN}–{MAX_BYTES_MAX}). Truncation → PARTIAL with prefix.",
+                description=(
+                    f"Shorten the passage to this many bytes ({MAX_BYTES_MIN}–{MAX_BYTES_MAX}). "
+                    f"It never holds more than {PASSAGE_CHARS:,} characters."
+                ),
             ),
         ] = None,
+        position: Annotated[
+            int,
+            Field(
+                ge=0,
+                description=(
+                    "Character offset where the passage starts. For the text around a drive_grep "
+                    "match, pass its position minus about 400. Default 0, the start of the file."
+                ),
+            ),
+        ] = 0,
         ctx: Context | None = None,
     ) -> Any:
         return _dispatch(
@@ -437,6 +465,7 @@ def create_server(runtime: Runtime | None = None) -> MCPServer:
                 "file_id": file_id,
                 "content_format": content_format,
                 "max_bytes": max_bytes,
+                "position": position,
             },
             ctx,
         )
@@ -506,7 +535,10 @@ def create_server(runtime: Runtime | None = None) -> MCPServer:
             Field(
                 ge=CONTEXT_LINES_MIN,
                 le=CONTEXT_LINES_MAX,
-                description=f"Lines of context around each hit ({CONTEXT_LINES_MIN}–{CONTEXT_LINES_MAX}). Default 2.",
+                description=(
+                    f"Lines of context around each hit ({CONTEXT_LINES_MIN}–{CONTEXT_LINES_MAX}), "
+                    "within an excerpt of at most 600 characters. Default 2."
+                ),
             ),
         ] = 2,
         max_matches: Annotated[
@@ -517,7 +549,8 @@ def create_server(runtime: Runtime | None = None) -> MCPServer:
                 le=MAX_MATCHES_MAX,
                 description=(
                     f"Stop after this many matches ({MAX_MATCHES_MIN}–{MAX_MATCHES_MAX}). "
-                    "In text files a match is one line (location.occurrences counts hits on it); "
+                    "In text files hits close together on a line are one match "
+                    "(location.occurrences counts them); "
                     "in Sheets, Slides, CSV and JSON each hit is a match. "
                     "Stopping at the cap with more left → PARTIAL with next_cursor."
                 ),
@@ -715,6 +748,7 @@ def main() -> None:
     try:
         runtime = build_runtime()
         check_allowed_folder_in_drive(runtime.settings)
+        runtime.ledger.prepare()
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     app = streamable_app(runtime)
