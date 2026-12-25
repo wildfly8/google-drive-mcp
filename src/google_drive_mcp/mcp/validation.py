@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from google_drive_mcp.domain.errors import DomainError, ErrorCategory
+from google_drive_mcp.domain.errors import invalid_argument
 
 FILE_ID_PATTERN = r"^[A-Za-z0-9_-]{1,128}$"
 FILE_ID_RE = re.compile(FILE_ID_PATTERN)
@@ -19,6 +19,8 @@ MAX_BYTES_MIN = 1
 MAX_BYTES_MAX = 20_000_000
 
 
-def require_file_id(value: str) -> None:
+def require_file_id(value: str, argument: str) -> None:
     if not isinstance(value, str) or not FILE_ID_RE.fullmatch(value):
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument(
+            argument, "must be a Drive id (letters, digits, - and _, at most 128 characters)"
+        )

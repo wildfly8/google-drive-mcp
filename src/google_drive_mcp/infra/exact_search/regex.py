@@ -14,7 +14,7 @@ from re import _parser as re_parser
 
 import regex as regex_engine
 
-from google_drive_mcp.domain.errors import DomainError, ErrorCategory
+from google_drive_mcp.domain.errors import DomainError, ErrorCategory, invalid_argument
 
 WINDOW_CHARS = 200
 # The regex package writes out the minimum of every repeat when it compiles
@@ -49,12 +49,14 @@ def compile_pattern(
         # Accept exactly the syntax stdlib re accepts, as before the regex package.
         parsed = re_parser.parse(pattern, flags)
         if _unrolled_units(parsed) > MAX_UNROLLED_UNITS:
-            raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+            raise invalid_argument(
+                "pattern", f"has counted repeats that multiply out past {MAX_UNROLLED_UNITS:,}"
+            )
         return regex_engine.compile(
             pattern, regex_engine.IGNORECASE if flags else 0, cache_pattern=False
         )
     except (re.error, regex_engine.error, OverflowError) as exc:
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT) from exc
+        raise invalid_argument("pattern", f"is not a valid regular expression: {exc}") from exc
 
 
 def _unrolled_units(node) -> int:

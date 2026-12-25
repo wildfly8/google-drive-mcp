@@ -351,14 +351,14 @@ def create_server(runtime: Runtime | None = None) -> MCPServer:
             str | None,
             Field(
                 default=None,
-                description="Inclusive ISO-8601 lower bound on file modifiedTime (e.g. 2025-01-01T00:00:00Z).",
+                description="Inclusive ISO-8601 lower bound on file modifiedTime (e.g. 2025-01-01T00:00:00Z). UTC unless it names a timezone.",
             ),
         ] = None,
         modified_before: Annotated[
             str | None,
             Field(
                 default=None,
-                description="Inclusive ISO-8601 upper bound on file modifiedTime.",
+                description="Inclusive ISO-8601 upper bound on file modifiedTime. UTC unless it names a timezone.",
             ),
         ] = None,
         trashed: Annotated[

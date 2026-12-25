@@ -119,7 +119,7 @@ When not to use:
 - Reading a file you already have an id for (use drive_read).
 - Treating hits as verified quotes — candidates have no matched_text.
 
-name_pattern is NOT a glob: "activity-2025" matches activity-2025-01-05.md and activity-2025-04-01.md; "*activity*" looks for a literal asterisk and usually misses. The listing asks Drive for `name contains` that stem, then keeps names that contain it (case-insensitive). max_results counts matching files; matching folders have their own cap of the same size (folders count when mime_type is the folder type). A folder's own files are returned before files deeper down, so a capped result keeps the shallowest matches.
+name_pattern is NOT a glob: "activity-2025" matches activity-2025-01-05.md and activity-2025-04-01.md; "*activity*" looks for a literal asterisk and usually misses. Every file name under the folder is checked, so the stem may sit anywhere in the name, also inside a word ("algebra" finds coalgebras.md). max_results counts matching files; matching folders have their own cap of the same size (folders count when mime_type is the folder type). A folder's own files are returned before files deeper down, so a capped result keeps the shallowest matches.
 
 Example (do): {"name_pattern": "activity-2025", "max_results": 40}
 Example (don't): {"name_pattern": "what role does pure mathematics play in the philosophical foundations of mathematics?"} — that is a question, not a filename.

@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 
 from google_drive_mcp.domain.budgets import GREP_PREFETCH_MAX_FILE_BYTES, MAX_EXPORT_SIZE
-from google_drive_mcp.domain.errors import DomainError, ErrorCategory
+from google_drive_mcp.domain.errors import DomainError, ErrorCategory, invalid_argument
 from google_drive_mcp.domain.google_errors import GoogleApiError, map_google_error
 from google_drive_mcp.retrieval.ports import ExportResult
 
@@ -96,6 +96,9 @@ def default_representation(mime: str, name: str = "") -> str | None:
     return None
 
 
+_FORMAT_PROBLEM = "is not available for this file type; omit it for the default"
+
+
 def representation_for(mime: str, content_format: str | None, name: str = "") -> str:
     default = default_representation(mime, name)
     if content_format is None:
@@ -103,16 +106,16 @@ def representation_for(mime: str, content_format: str | None, name: str = "") ->
             raise DomainError.of(ErrorCategory.UNSUPPORTED_MIME_TYPE)
         return default
     if default is None:
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument("content_format", _FORMAT_PROBLEM)
     if is_workspace(mime):
         if content_format != default:
-            raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+            raise invalid_argument("content_format", _FORMAT_PROBLEM)
         return content_format
     # Text files are returned as stored, never converted, so only their own type
     # (or plain text) describes the bytes truthfully.
     if is_text_blob(mime, name) and content_format in {mime, default, "text/plain"}:
         return content_format
-    raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+    raise invalid_argument("content_format", _FORMAT_PROBLEM)
 
 
 class DownloadStalled(DomainError):

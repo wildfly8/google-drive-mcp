@@ -19,7 +19,7 @@ from google_drive_mcp.domain.budgets import (
     GREP_PREFETCH_WORKERS,
     Budget,
 )
-from google_drive_mcp.domain.errors import DomainError, ErrorCategory
+from google_drive_mcp.domain.errors import DomainError, ErrorCategory, invalid_argument
 from google_drive_mcp.domain.matches import SearchMatch
 from google_drive_mcp.domain.operation import OperationStatus, PartialReason
 from google_drive_mcp.domain.retrieval_scope import RetrievalScope
@@ -178,6 +178,9 @@ class _Prefetch:
         self._sizes.clear()
 
 
+_CURSOR_PROBLEM = "must be the next_cursor of an earlier drive_grep result with the same scope"
+
+
 def split_cursor(cursor: str) -> tuple[str, int]:
     """(file_id, skip) from a next_cursor value.
 
@@ -188,7 +191,7 @@ def split_cursor(cursor: str) -> tuple[str, int]:
     if not sep:
         return file_id, 0
     if not _valid_skip(count):
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument("next_cursor", _CURSOR_PROBLEM)
     return file_id, int(count)
 
 
@@ -288,7 +291,7 @@ def drive_grep(
         resume_id, skip = split_cursor(cursor)
         ids = [item.id for item in files]
         if resume_id not in ids:
-            raise DomainError.of(ErrorCategory.INVALID_ARGUMENT, request_id=request_id)
+            raise invalid_argument("next_cursor", _CURSOR_PROBLEM, request_id=request_id)
         start = ids.index(resume_id)
         files = files[start:] if skip else files[start + 1 :]
 
@@ -615,7 +618,7 @@ def grep_resume_cursor(arguments: dict) -> str | None:
     that file, ``file_id:N`` inside it after its first N matches. With file_ids,
     the cursor must name one of them.
     """
-    from google_drive_mcp.mcp.validation import require_file_id
+    from google_drive_mcp.mcp.validation import FILE_ID_RE
 
     chosen: str | None = None
     for key in ("next_cursor", "cursor"):
@@ -623,22 +626,21 @@ def grep_resume_cursor(arguments: dict) -> str | None:
         if raw is None:
             continue
         if not isinstance(raw, str):
-            raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+            raise invalid_argument(key, _CURSOR_PROBLEM)
         text = raw.strip()
         if not text:
             continue
         if chosen is not None and text != chosen:
-            raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+            raise invalid_argument("cursor", "must equal next_cursor when both are set")
         chosen = text
     if chosen is None:
         return None
     file_id, sep, count = chosen.partition(":")
-    require_file_id(file_id)
-    if sep and not _valid_skip(count):
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+    if not FILE_ID_RE.fullmatch(file_id) or (sep and not _valid_skip(count)):
+        raise invalid_argument("next_cursor", _CURSOR_PROBLEM)
     named = arguments.get("file_ids")
     if named and file_id not in named:
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument("next_cursor", "must continue in one of the file_ids")
     return chosen
 
 
@@ -653,7 +655,9 @@ def validate_grep_args(arguments: dict) -> None:
 
     pattern = arguments.get("pattern")
     if not isinstance(pattern, str) or not pattern or len(pattern) > GREP_PATTERN_MAX_CHARS:
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument(
+            "pattern", f"must be text of 1 to {GREP_PATTERN_MAX_CHARS} characters"
+        )
 
     max_matches = arguments.get("max_matches")
     if max_matches is not None and (
@@ -661,21 +665,26 @@ def validate_grep_args(arguments: dict) -> None:
         or max_matches < MAX_MATCHES_MIN
         or max_matches > MAX_MATCHES_MAX
     ):
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument(
+            "max_matches", f"must be an integer from {MAX_MATCHES_MIN} to {MAX_MATCHES_MAX}"
+        )
     context_lines = arguments.get("context_lines")
     if context_lines is not None and (
         not isinstance(context_lines, int)
         or context_lines < CONTEXT_LINES_MIN
         or context_lines > CONTEXT_LINES_MAX
     ):
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument(
+            "context_lines",
+            f"must be an integer from {CONTEXT_LINES_MIN} to {CONTEXT_LINES_MAX}",
+        )
     folder_id = arguments.get("folder_id")
     if folder_id is not None:
-        require_file_id(folder_id)
+        require_file_id(folder_id, "folder_id")
     file_ids = arguments.get("file_ids")
     if file_ids is not None:
         if not isinstance(file_ids, list):
-            raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+            raise invalid_argument("file_ids", "must be a list of Drive ids")
         for fid in file_ids:
-            require_file_id(fid)
+            require_file_id(fid, "file_ids")
     grep_resume_cursor(arguments)

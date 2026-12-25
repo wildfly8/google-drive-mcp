@@ -80,3 +80,14 @@ class DomainError(Exception):
         request_id: str | None = None,
     ) -> DomainError:
         return cls(envelope(category, message=message, request_id=request_id))
+
+
+def invalid_argument(
+    argument: str, problem: str, *, request_id: str | None = None
+) -> DomainError:
+    """INVALID_ARGUMENT that says which argument to correct, and how."""
+    return DomainError.of(
+        ErrorCategory.INVALID_ARGUMENT,
+        message=f"{argument} {problem}.",
+        request_id=request_id,
+    )

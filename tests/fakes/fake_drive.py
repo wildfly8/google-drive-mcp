@@ -107,8 +107,6 @@ class FakeDrive:
             return True
         if filt.include_subfolders and item.is_folder:
             return True
-        if filt.name_contains and filt.name_contains.lower() not in item.name.lower():
-            return False
         if filt.mime_type and item.mime_type != filt.mime_type:
             return False
         if filt.modified_after or filt.modified_before:

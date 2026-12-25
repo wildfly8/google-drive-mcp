@@ -1,7 +1,7 @@
 """drive_find's name_pattern is a case-insensitive substring of the file name.
 
-The tool description promises it, and Drive's own `name contains` is looser than a substring
-(it matches word prefixes), so the exact, case-insensitive check is the server's own.
+The tool description promises it, and the check is the server's own: Drive's `name contains`
+is no substring match (see test_find_inside_words.py).
 """
 
 from __future__ import annotations

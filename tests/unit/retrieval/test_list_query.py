@@ -10,17 +10,17 @@ def test_page_size_is_one_thousand():
     assert list_page_size() == 1000
 
 
-def test_folder_name_query_keeps_subfolders_and_escapes_quotes():
+def test_filtered_folder_query_keeps_subfolders_and_escapes_quotes():
     query = files_list_query(
         "folder'1",
-        ListFilter(name_contains="o'brien\\x", include_subfolders=True),
+        ListFilter(mime_type="o'brien\\x", include_subfolders=True),
         include_trashed=False,
     )
     assert query is not None
     assert "'folder\\'1' in parents" in query
     assert "trashed = false" in query
     assert "mimeType = 'application/vnd.google-apps.folder'" in query
-    assert "name contains 'o\\'brien\\\\x'" in query
+    assert "mimeType = 'o\\'brien\\\\x'" in query
 
 
 def test_whole_grant_query_adds_mime_and_modified_bounds():

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from google_drive_mcp.domain.budgets import Budget
-from google_drive_mcp.domain.errors import DomainError, ErrorCategory
+from google_drive_mcp.domain.errors import DomainError, ErrorCategory, invalid_argument
 from google_drive_mcp.domain.operation import OperationStatus, PartialReason
 from google_drive_mcp.infra.google_drive.list import immediate_children
 
@@ -71,15 +71,19 @@ def validate_ls_args(arguments: dict) -> None:
         or max_results < MAX_RESULTS_MIN
         or max_results > MAX_RESULTS_MAX
     ):
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument(
+            "max_results", f"must be an integer from {MAX_RESULTS_MIN} to {MAX_RESULTS_MAX}"
+        )
     folder_id = arguments.get("folder_id")
     if folder_id is not None:
         from google_drive_mcp.mcp.validation import require_file_id
 
-        require_file_id(folder_id)
+        require_file_id(folder_id, "folder_id")
     page_token = arguments.get("page_token")
     if page_token is not None:
         try:
             int(page_token)
         except (TypeError, ValueError) as exc:
-            raise DomainError.of(ErrorCategory.INVALID_ARGUMENT) from exc
+            raise invalid_argument(
+                "page_token", "must be the next_page_token of an earlier drive_ls result"
+            ) from exc

@@ -10,7 +10,7 @@ import time
 from typing import Any
 
 from google_drive_mcp.domain.connect_telemetry import host_family_from_client_id
-from google_drive_mcp.domain.errors import DomainError, ErrorCategory, envelope
+from google_drive_mcp.domain.errors import DomainError, ErrorCategory, envelope, invalid_argument
 from google_drive_mcp.domain.retrieval_scope import apply_allowed_folder
 from google_drive_mcp.infra.logging import log_chain_event, log_retrieval
 from google_drive_mcp.infra.mcp_auth.bearer import extract_bearer
@@ -105,7 +105,9 @@ def handle_tool(
     try:
         known = TOOL_ARGUMENTS.get(name)
         if known is None or not supplied <= known:
-            raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+            if known is None:
+                raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+            raise invalid_argument(name, f"takes only these arguments: {', '.join(sorted(known))}")
         if name == "drive_ls":
             validate_ls_args(args)
         elif name == "drive_find":

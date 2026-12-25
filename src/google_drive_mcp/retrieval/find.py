@@ -2,25 +2,28 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from google_drive_mcp.domain.budgets import Budget
 from google_drive_mcp.domain.candidates import SearchCandidate
 from google_drive_mcp.domain.drive_file import FOLDER_MIME, DriveFile
-from google_drive_mcp.domain.errors import DomainError, ErrorCategory
+from google_drive_mcp.domain.errors import invalid_argument
 from google_drive_mcp.domain.list_filter import ListFilter
 from google_drive_mcp.domain.operation import OperationStatus, PartialReason
 from google_drive_mcp.domain.retrieval_scope import RetrievalScope
 from google_drive_mcp.infra.google_drive.list import walk_files
 
 
-def _parse_dt(value: str | None) -> datetime | None:
+def _parse_dt(value: str | None, argument: str) -> datetime | None:
     if value is None:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT) from exc
+        raise invalid_argument(
+            argument, "must be an ISO-8601 date or time, such as 2025-01-01T00:00:00Z"
+        ) from exc
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 def _matches(
@@ -70,15 +73,14 @@ def drive_find(
     budget = budget or Budget()
     if max_results is not None:
         budget.max_files = min(budget.max_files, max_results)
-    after = _parse_dt(modified_after)
-    before = _parse_dt(modified_before)
+    after = _parse_dt(modified_after, "modified_after")
+    before = _parse_dt(modified_before, "modified_before")
     scope = RetrievalScope.from_tool_args(folder_id=folder_id)
-    has_clause = bool(name_pattern or mime_type or modified_after or modified_before)
+    has_clause = bool(mime_type or modified_after or modified_before)
     list_filter = ListFilter(
-        name_contains=name_pattern or None,
         mime_type=mime_type,
-        modified_after=modified_after,
-        modified_before=modified_before,
+        modified_after=after.isoformat() if after else None,
+        modified_before=before.isoformat() if before else None,
         include_trashed=trashed,
         include_subfolders=bool(folder_id) and has_clause,
     )
@@ -165,12 +167,14 @@ def validate_find_args(arguments: dict) -> None:
         or max_results < MAX_RESULTS_MIN
         or max_results > MAX_RESULTS_MAX
     ):
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument(
+            "max_results", f"must be an integer from {MAX_RESULTS_MIN} to {MAX_RESULTS_MAX}"
+        )
     for key in ("modified_after", "modified_before"):
         if arguments.get(key):
-            _parse_dt(arguments[key])
+            _parse_dt(arguments[key], key)
     folder_id = arguments.get("folder_id")
     if folder_id is not None:
         from google_drive_mcp.mcp.validation import require_file_id
 
-        require_file_id(folder_id)
+        require_file_id(folder_id, "folder_id")

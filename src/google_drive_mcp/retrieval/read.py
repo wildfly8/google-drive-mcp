@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from google_drive_mcp.domain.budgets import MAX_BYTES_PER_FILE, Budget
 from google_drive_mcp.domain.drive_file import DriveFile
-from google_drive_mcp.domain.errors import DomainError, ErrorCategory
+from google_drive_mcp.domain.errors import DomainError, invalid_argument
 from google_drive_mcp.domain.google_errors import GoogleApiError, map_google_error
 from google_drive_mcp.domain.operation import OperationStatus, PartialReason
 from google_drive_mcp.infra.google_drive.export import fetch_text, representation_for
@@ -96,9 +96,7 @@ def validate_read_args(arguments: dict) -> None:
     from google_drive_mcp.mcp.validation import MAX_BYTES_MAX, MAX_BYTES_MIN, require_file_id
 
     file_id = arguments.get("file_id")
-    if not isinstance(file_id, str):
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
-    require_file_id(file_id)
+    require_file_id(file_id, "file_id")
 
     max_bytes = arguments.get("max_bytes")
     if max_bytes is not None and (
@@ -106,4 +104,6 @@ def validate_read_args(arguments: dict) -> None:
         or max_bytes < MAX_BYTES_MIN
         or max_bytes > MAX_BYTES_MAX
     ):
-        raise DomainError.of(ErrorCategory.INVALID_ARGUMENT)
+        raise invalid_argument(
+            "max_bytes", f"must be an integer from {MAX_BYTES_MIN} to {MAX_BYTES_MAX}"
+        )

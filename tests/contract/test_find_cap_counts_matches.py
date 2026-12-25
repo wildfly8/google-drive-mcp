@@ -1,13 +1,11 @@
 """drive_find's max_results counts files whose names match, not everything Drive lists.
 
-Drive's `name contains` matches whole words by prefix, so it also returns near-misses
-(chatgpt-2025-01-03-a.md for the stem chatgpt-2025-03). The server drops them, but they
-must not use up the cap, or a small max_results returns fewer files than exist.
+Every file under the folder is listed and the server drops the names that do not contain
+the stem. Those must not use up the cap, or a small max_results returns fewer files than
+exist.
 """
 
 from __future__ import annotations
-
-from dataclasses import replace
 
 from fakes.fake_drive import FOLDER_MIME, FakeDrive, FakeFile
 from google_drive_mcp.retrieval.find import drive_find
@@ -15,18 +13,9 @@ from google_drive_mcp.retrieval.find import drive_find
 MD = "text/markdown"
 
 
-class OverBroadDrive(FakeDrive):
-    """A Drive whose name filter lets every file through, as word-prefix matching can."""
-
-    def _accepts(self, item, filt, *, include_trashed):
-        if filt is not None and filt.name_contains:
-            filt = replace(filt, name_contains=None)
-        return super()._accepts(item, filt, include_trashed=include_trashed)
-
-
-def _kb() -> OverBroadDrive:
+def _kb() -> FakeDrive:
     """Eight near-misses that sort before four real March files."""
-    drive = OverBroadDrive()
+    drive = FakeDrive()
     drive.add(FakeFile(id="root", name="My Drive", mime_type=FOLDER_MIME, parents=[]))
     drive.add(FakeFile(id="kb", name="kb", mime_type=FOLDER_MIME, parents=["root"]))
     for n in range(8):

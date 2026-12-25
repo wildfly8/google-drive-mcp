@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from google_drive_mcp.domain.budgets import LIST_WORKERS, Budget
 from google_drive_mcp.domain.drive_file import DriveFile
-from google_drive_mcp.domain.errors import DomainError, ErrorCategory
+from google_drive_mcp.domain.errors import DomainError, ErrorCategory, invalid_argument
 from google_drive_mcp.domain.google_errors import GoogleApiError, map_google_error
 from google_drive_mcp.domain.list_filter import ListFilter
 from google_drive_mcp.domain.retrieval_scope import RetrievalScope, is_within_scope
@@ -131,7 +131,11 @@ def immediate_children(
         try:
             start = int(page_token)
         except (TypeError, ValueError) as exc:
-            raise DomainError.of(ErrorCategory.INVALID_ARGUMENT, request_id=request_id) from exc
+            raise invalid_argument(
+                "page_token",
+                "must be the next_page_token of an earlier drive_ls result",
+                request_id=request_id,
+            ) from exc
     if start < 0:
         start = 0
     page = files[start : start + page_size]
@@ -169,9 +173,8 @@ def walk_files(
     an ordered subset of a finished listing). ``depths`` records how far below
     the folder each listed item sits, so callers can put shallower files first.
     ``accept`` drops a listed item the caller does not want before it counts against
-    the file cap. Drive's ``name contains`` matches words by prefix, so it lists
-    near-misses; they must not use up a small ``max_results``. Folders are still
-    descended into whether or not they are accepted.
+    the file cap, so files whose names do not match cannot use up a small
+    ``max_results``. Folders are still descended into whether or not they are accepted.
     """
     result = WalkResult()
     lookup = _parent_lookup(drive)

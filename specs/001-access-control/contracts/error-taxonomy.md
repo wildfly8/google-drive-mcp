@@ -36,7 +36,7 @@ Flat agent-visible categories. Access Control owns the first three; Retrieval Co
 }
 ```
 
-Shared implementation: `ErrorEnvelope` in `src/google_drive_mcp/domain/errors.py`. Each category has one fixed agent-safe message (`SAFE_MESSAGES`); the chain never adds detail, so every `AUTHORIZATION_ERROR` reads the same whatever the reason. Google HTTP mapping: `map_google_error()` in `src/google_drive_mcp/domain/google_errors.py` (used by the chain **and** by retrieval adapters for 404/403-as-404 and single-file 429). Walk 429 MUST be handled by the list/grep layer as completeness (`PARTIAL`), not by this mapper. The chain’s allow-list tree listing is not a walk: a 429 there is `RATE_LIMITED`.
+Shared implementation: `ErrorEnvelope` in `src/google_drive_mcp/domain/errors.py`. Each category has one fixed agent-safe message (`SAFE_MESSAGES`), except `INVALID_ARGUMENT`, which names the argument and what it must be (`invalid_argument()`; a regex error may quote the caller's own pattern). The chain never adds detail, so every `AUTHORIZATION_ERROR` reads the same whatever the reason. Google HTTP mapping: `map_google_error()` in `src/google_drive_mcp/domain/google_errors.py` (used by the chain **and** by retrieval adapters for 404/403-as-404 and single-file 429). Walk 429 MUST be handled by the list/grep layer as completeness (`PARTIAL`), not by this mapper. The chain’s allow-list tree listing is not a walk: a 429 there is `RATE_LIMITED`.
 
 ## Mapping rules (Access Control)
 

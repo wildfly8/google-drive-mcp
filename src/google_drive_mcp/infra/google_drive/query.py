@@ -30,8 +30,6 @@ def files_list_query(
         parts.append("trashed = false")
     if filt is not None:
         file_clauses: list[str] = []
-        if filt.name_contains:
-            file_clauses.append(f"name contains '{_escape(filt.name_contains)}'")
         if filt.mime_type:
             file_clauses.append(f"mimeType = '{_escape(filt.mime_type)}'")
         if filt.modified_after:
