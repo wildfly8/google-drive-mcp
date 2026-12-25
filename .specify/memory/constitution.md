@@ -1,5 +1,26 @@
 <!--
 Sync Impact Report
+- Version change: 3.0.0 → 4.0.0 (MAJOR: an invariant is removed)
+- Invariant changed: XVI. A subscriber could receive only a fixed share of each
+  document over the life of the subscription. The new rule: there is no lifetime
+  limit on a document. Text still leaves the server only as excerpts and
+  passages, within an amount per call and per month, and the agent is told not
+  to show results in full. The article is retitled, because over many calls a
+  subscriber can now receive all of a document.
+- Modified principles: XV. Fitness: "no subscriber can copy a whole document"
+  becomes "no call returns a whole document".
+- Owner decision, 2026-12-25, the day 3.0.0 was adopted: the share stops
+  long-term subscribers, the owner included, from using the documents they ask
+  about most.
+- Added sections: none. Removed sections: none.
+- Templates: no change needed.
+- Dependent artifacts updated: specs 001-007, README,
+  .specify/memory/project-status.md, .cursor/rules/spec-kit-sdd.mdc,
+  scripts/required_kills (G15-01 retired), the server instructions and tool
+  descriptions, the subscribe page, the public site.
+- Follow-up TODOs: none.
+
+Previous report (2.1.0 → 3.0.0):
 - Version change: 2.1.0 → 3.0.0 (MAJOR: a security boundary, an observable
   evidence semantic and a persistent record are added)
 - Invariants changed:
@@ -232,13 +253,13 @@ An implementation is conforming only while all of the following remain true:
 ✓ authorization is independently enforced
 ✓ agent reasoning and retrieval mechanics stay separate
 ✓ no RAG index is required for correctness
-✓ no subscriber can copy a whole document through the tools
+✓ no call returns a whole document; how much new text a subscriber receives is limited and recorded
 ```
 
 A design that violates any line here is non-conforming — unless this
 constitution is itself deliberately amended.
 
-### XVI. The Knowledge Base Is Not Downloadable
+### XVI. The Knowledge Base Is Handed Out in Passages, Not Files
 
 A subscription buys the use of the knowledge base through an agent, not a
 copy of it. Therefore:
@@ -248,18 +269,24 @@ copy of it. Therefore:
   than a single passage.
 - Every character of document text passes one release decision, made for the
   paying subscriber. No tool, format or error path may go around it.
-- A subscriber can receive only a fixed share of each document over the life
-  of the subscription. The share MUST NOT come back with time, a new token, a
-  new device, another app, a server restart, or an edit to the document: a
-  share that comes back is a download in instalments.
+- A subscriber can receive only a limited amount of new text from one document
+  in one call, and from all documents in one calendar month. The month's
+  amount MUST NOT come back early with a new token, a new device, another app,
+  or a server restart.
   A record MAY be deleted only after more than a year without new text.
+- No document has a lifetime limit: a subscriber may keep asking about the same
+  one for as long as the subscription lasts.
 - Text already received may be received again without cost.
 - If what a subscriber has received cannot be read or recorded, no text is
   released.
 - The agent is told what is withheld and why, never where the withheld text is.
+- The agent is told that results are its working material, not to be shown in
+  full. This is a request a model or an app may ignore, so no other rule may
+  rely on it.
 
-This limits copying; it cannot make copying impossible. Whatever a reader is
-shown can be kept, and people who pool subscriptions can pool their shares.
+This slows copying; it does not prevent it. A subscriber who asks for passage
+after passage can in time receive a whole document, and can keep what was
+shown. The terms of service forbid that; the server does not stop it.
 Specifications MUST state these limits plainly instead of claiming more. The
 numbers are specification-level and MAY change without amending this
 constitution, as long as every rule in this article still holds.
@@ -346,4 +373,4 @@ deliberately amended. Downstream Spec-Kit commands (`/speckit-specify`,
 `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`, `/speckit-converge`)
 MUST read this file at runtime and treat it as binding.
 
-**Version**: 3.0.0 | **Ratified**: 2026-09-08 | **Last Amended**: 2026-12-25
+**Version**: 4.0.0 | **Ratified**: 2026-09-08 | **Last Amended**: 2026-12-25
