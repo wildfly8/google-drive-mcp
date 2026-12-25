@@ -83,7 +83,24 @@ The owner wants charts in the cloud operations console (not only `GET /stats`): 
 
 ---
 
+### User Story 5 - See how many people open the business site (Priority: P2)
+
+The owner wants to know how many visits the business site gets and which sites they come from, without a third-party analytics account (owner decision, 2026-12-25). The site is on GitHub Pages, which gives its owner no visit counts, so its pages report to this origin.
+
+**Independent Test**: Open the live business site once. The operator's log view shows one new `site_visit` line with the page and the linking site, and nothing about the visitor.
+
+**Acceptance Scenarios**:
+
+1. **Given** a browser opens a business site page, **When** the page loads, **Then** one `site_visit` with action `view` is logged.
+2. **Given** a visitor clicks Subscribe there, **When** the browser leaves the page, **Then** one `site_visit` with action `subscribe_click` is logged.
+3. **Given** a request without the business site's `Origin`, **When** it reaches `/visit`, **Then** nothing is logged as a visit.
+
+---
+
 ### Edge Cases
+
+- `Origin` can be forged outside a browser, so visit counts are a guide, not proof. A per-address limit bounds how fast one address can add lines.
+- Visits are not unique people. The owner's own visits count. A blocked script, or a browser without JavaScript, is not counted.
 
 - Tokens minted before this feature have no connect id: Drive calls MUST NOT invent a Connect or inflate `drive_first_uses`.
 - Two Cloud Run instances handling the same Connect, or one instance after a restart: each may log `drive_first_use` for the same Connect, because first-use dedupe is per process. First-use MUST still count as one Connect once events are aggregated by opaque connect id (`/stats`).
@@ -109,6 +126,8 @@ The owner wants charts in the cloud operations console (not only `GET /stats`): 
 - **FR-009**: Deploy MUST publish the same two counters as operations time-series (Connects and first Drive uses), groupable by `host_family` only.
 - **FR-010**: The owner MUST be able to open a named operations dashboard for this connector that shows those two charts, without using `GET /stats`.
 - **FR-011**: With the paywall off, `GET /stats` MUST include console links to the log view, metrics explorer, and dashboards list when a cloud project is configured. With the paywall on, the public `/stats` MUST omit them, because they name the cloud project; operators get them from `scripts/ensure-connect-telemetry-gcp.sh`. Links MUST NOT include credentials. The log-scan result MAY be reused for up to one minute, and the scan counts only this Cloud Run service.
+- **FR-012**: `POST /visit` MUST log one `site_visit` event per page view or Subscribe click reported by the business site, with only the page name, the action, the linking site's host name (or `direct`, `this_site`, `invalid`) and whether the browser looks automated. It MUST NOT log the full linking address, IP address, user-agent, cookies or any visitor id in that event, and MUST NOT set a cookie. It MUST refuse other origins and unknown pages or actions.
+- **FR-013**: Visit counts MUST NOT appear on `/stats` or any public page. Only the operator reads them, in the cloud log view.
 
 ### Key Entities
 

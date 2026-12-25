@@ -22,3 +22,7 @@
 - [x] T018 `scripts/ensure-connect-telemetry-gcp.sh` takes the project from `GOOGLE_CLOUD_PROJECT`, `GCP_PROJECT` or the gcloud config and stops without one; no project id in the repo; telemetry tests use a placeholder project
 - [x] T019 Contract test for paid Connect counting (`test_paid_connect_counts_once_and_a_lapsed_exchange_counts_nothing`): Allow plus code exchange counts once; a code exchanged after the subscription lapses counts nothing; an unpaid `/authorize` counts nothing (FR-008, 004 FR-008)
 - [x] T020 Paid deployments: `/stats` omits console links, `/setup` skips the log scan, the scan is cached 60 s and filtered to this service, `claude.com` client ids count as Claude (FR-003, FR-011)
+
+## Business site visits (2026-12-25)
+
+- [x] T021 `POST /visit` logs `site_visit` for the business site's pages (owner decision: no third-party analytics account), 60 per minute per address, in `src/google_drive_mcp/domain/site_visits.py`, `src/google_drive_mcp/infra/telemetry/site_visits.py`, `src/google_drive_mcp/mcp/server.py`, `src/google_drive_mcp/mcp/limits.py` and `tests/contract/test_site_visits.py`; contract in `contracts/visit.md`. The pages' script and the privacy policy text live in the business site's repository (FR-012, FR-013)

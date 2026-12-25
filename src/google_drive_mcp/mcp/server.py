@@ -52,6 +52,7 @@ from google_drive_mcp.infra.mcp_auth.setup import setup_get
 from google_drive_mcp.infra.mcp_auth.stats import stats_get, stats_snapshot
 from google_drive_mcp.infra.mcp_auth.provider import DriveMcpOAuthProvider
 from google_drive_mcp.infra.mcp_auth.tokens import MCP_OAUTH_SCOPE, issuer_url, resource_url
+from google_drive_mcp.infra.telemetry.site_visits import visit_post
 from google_drive_mcp.mcp.headers import SecurityHeadersMiddleware
 from google_drive_mcp.mcp.limits import RequestLimits
 from google_drive_mcp.mcp.middleware import (
@@ -250,6 +251,10 @@ def create_server(runtime: Runtime | None = None) -> MCPServer:
         return await stats_get(
             request, runtime.telemetry, links=not settings.mcp_subscription_required
         )
+
+    @server.custom_route("/visit", methods=["POST"])
+    async def site_visit(request):
+        return await visit_post(request)
 
     tool_meta = {"securitySchemes": oauth_security_schemes()}
 

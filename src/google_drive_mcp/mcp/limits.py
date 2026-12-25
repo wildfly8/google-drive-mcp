@@ -27,6 +27,8 @@ RATE_LIMITS: dict[tuple[str, str], tuple[int, int]] = {
     ("POST", "/authorize"): (120, 60),
     # GET too: a new CIMD client_id on /authorize makes this server fetch a URL.
     ("GET", "/authorize"): (120, 60),
+    # Each accepted call writes one log line.
+    ("POST", "/visit"): (60, 60),
 }
 
 

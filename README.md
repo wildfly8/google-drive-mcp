@@ -59,6 +59,8 @@ Any AI chat app that can add a remote MCP server uses that same URL and OAuth. D
 
 Non-PII usage totals (Connect completions and first Drive tool use — not unique people): [https://onto-kb-kxjtmypvfa-uc.a.run.app/stats](https://onto-kb-kxjtmypvfa-uc.a.run.app/stats).
 
+Business site visits (page, linking site, automated or not; nothing about the visitor) are log lines only the operator can read: Logs Explorer with `jsonPayload.event="site_visit"`.
+
 Operators, in the deployment's Google Cloud project: Logs Explorer with `jsonPayload.event="oauth_connect"` on the Cloud Run service, Metrics Explorer (`logging.googleapis.com/user/onto_kb_oauth_connects` and `onto_kb_drive_first_uses`), and the Monitoring dashboard **onto-kb connect counter**. `scripts/ensure-connect-telemetry-gcp.sh` prints direct links for your project. Cloud Run’s own Metrics tab is only request/latency/error.
 
 ## Spec-Driven Development

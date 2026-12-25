@@ -16,6 +16,7 @@ def test_the_rate_limits_per_address_are_the_documented_numbers():
         ("POST", "/token"): (600, 60),
         ("POST", "/authorize"): (120, 60),
         ("GET", "/authorize"): (120, 60),
+        ("POST", "/visit"): (60, 60),
     }
 
 
