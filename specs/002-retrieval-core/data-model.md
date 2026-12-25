@@ -103,7 +103,7 @@ A content-derived result without `file_id` is invalid.
 | `start_time` / `end_time` | datetime | |
 | `result_count` | int | |
 | `status` | enum | `COMPLETE` \| `PARTIAL` \| `EMPTY` \| `ERROR` |
-| `partial_reason` | string? | `passage` \| `call_allowance` \| `file_allowance` \| `monthly_allowance` \| `match_too_long` (007) \| `max_files` \| `max_bytes` \| `max_matches` \| `max_execution_time` \| `RATE_LIMITED` \| `unsupported_skipped` \| `pagination` (`drive_ls` only) |
+| `partial_reason` | string? | `passage` \| `call_allowance` \| `monthly_allowance` \| `match_too_long` (007) \| `max_files` \| `max_bytes` \| `max_matches` \| `max_execution_time` \| `RATE_LIMITED` \| `unsupported_skipped` \| `pagination` (`drive_ls` only) |
 | `files_scanned` / `bytes_scanned` | int | `drive_grep` only; always present |
 | `next_cursor` | string? | `drive_grep`; a file id (continue after it) or `file_id:N` (continue inside it after N matches) when more remains |
 | `deferred_file_ids` | string[]? | `drive_grep`; searchable files not downloaded on this call because their known size did not fit the bytes left, or the byte cap was reached. Never unsupported files |

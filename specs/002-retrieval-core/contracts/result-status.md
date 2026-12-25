@@ -15,8 +15,8 @@ Every tool result includes:
 | --- | --- |
 | `drive_ls` | `RATE_LIMITED`, `pagination` (more children; `next_page_token` set), `max_execution_time` |
 | `drive_find` | `RATE_LIMITED`, `max_execution_time`, `max_files` |
-| `drive_read` | `file_allowance`, `monthly_allowance`, `max_bytes` (a shorter passage), `passage` (there is more) |
-| `drive_grep` | `RATE_LIMITED`, `max_execution_time`, `max_matches`, `max_bytes`, `max_files`, `file_allowance`, `monthly_allowance`, `call_allowance`, `match_too_long`, `unsupported_skipped` |
+| `drive_read` | `monthly_allowance`, `max_bytes` (a shorter passage), `passage` (there is more) |
+| `drive_grep` | `RATE_LIMITED`, `max_execution_time`, `max_matches`, `max_bytes`, `max_files`, `monthly_allowance`, `call_allowance`, `match_too_long`, `unsupported_skipped` |
 
 When several apply, the reason is the first listed for that tool.
 

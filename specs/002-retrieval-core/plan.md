@@ -46,7 +46,7 @@ Google 404/403-as-404 (and single-file 429 with no prefix) go through Access Con
 | `max_bytes` per file / export | 20_000_000 fetched and searched; what is returned is limited by the next two rows |
 | `drive_read` passage | 1,200 characters (`max_bytes` may lower it) |
 | `drive_grep` excerpt | 600 characters, 200 on each side of the hit; matches over 512 characters are not shown |
-| Text released per subscriber | [007 plan](../007-content-protection/plan.md): 5% of a file per call, 40% per subscription, 5,000,000 new characters a month |
+| Text released per subscriber | [007 plan](../007-content-protection/plan.md): 5% of a file per call, 5,000,000 new characters a month |
 | `max_bytes` per operation | 20_000_000 |
 | `max_matches` | 50 (also the highest value a caller may set) |
 | `max_execution_time` | 25 seconds |
@@ -87,7 +87,7 @@ Omitted → default MIME from the research export map (Docs/Slides `text/plain`,
 | authorization is independently enforced | PASS — conformist; chain is upstream |
 | agent reasoning and retrieval mechanics stay separate | PASS — no sufficiency/synthesis |
 | no RAG index is required for correctness | PASS |
-| no subscriber can copy a whole document through the tools | PASS — passages and excerpts only, released by 007 |
+| no call returns a whole document; how much new text a subscriber receives is limited and recorded | PASS — passages and excerpts only, released by 007 |
 
 **Post-Phase 1 re-check:** Still PASS. Contracts are read/search/enumerate. Budgets and walk 429 emit `PARTIAL`. `map_google_error` is not used for walk 429. Export map is infrastructure, not a second source of truth. Evidence is a role, not a type.
 

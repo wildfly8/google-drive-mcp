@@ -5,22 +5,20 @@ The tool schemas are in [drive_read](../../002-retrieval-core/contracts/drive_re
 | `partial_reason` | Tool | Meaning | What helps |
 | --- | --- | --- | --- |
 | `passage` | read | The passage is not the whole document | Another `position` |
-| `call_allowance` | grep | This call added its share of new text for that file | Repeat the call |
-| `file_allowance` | read, grep | This subscription has received its share of that file | Nothing; earlier passages can be read again |
+| `call_allowance` | grep | This call added all the new text it may for that file | Repeat the call |
 | `monthly_allowance` | read, grep | This month's new text is used up | The first day of next month (UTC) |
 | `match_too_long` | grep | A match is longer than one excerpt | A narrower regex |
 
-## `drive_read` past the share
+## `drive_read` past the month's allowance
 
 ```json
 {
   "status": "PARTIAL",
-  "partial_reason": "file_allowance",
+  "partial_reason": "monthly_allowance",
   "file_id": "…", "file_name": "…", "mime_type": "…", "modified_time": "…", "retrieved_at": "…",
   "position": 19500, "end_position": 19500, "total_characters": 20000,
   "content": "",
-  "notice": "Some text is not shown: …",
-  "received_ranges": [[0, 8000]]
+  "notice": "Some text is not shown: …"
 }
 ```
 
@@ -29,10 +27,10 @@ The tool schemas are in [drive_read](../../002-retrieval-core/contracts/drive_re
 ```json
 {
   "status": "PARTIAL",
-  "partial_reason": "file_allowance",
+  "partial_reason": "monthly_allowance",
   "files_scanned": 1, "bytes_scanned": 20000,
   "matches": [],
-  "withheld": [{"file_id": "…", "file_name": "…", "reason": "file_allowance"}],
+  "withheld": [{"file_id": "…", "file_name": "…", "reason": "monthly_allowance"}],
   "notice": "Some text is not shown: …"
 }
 ```

@@ -25,7 +25,7 @@ run.py --report [--update-doc specs/006-required-kills/required-kills.md]
 ```
 
 Results go to `.required-kills/results.jsonl` (ignored by git); a later record for an entry replaces an
-earlier one, so `--only` can re-measure a few entries. A full run is 232 entries, between a quarter of
+earlier one, so `--only` can re-measure a few entries. A full run is 231 entries, between a quarter of
 an hour and an hour with three workers on four cores. `--check` takes a second and runs in the suite (see below).
 
 ## What makes a run count

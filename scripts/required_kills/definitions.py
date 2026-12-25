@@ -53,7 +53,7 @@ GAMMAS: dict[str, str] = {
     "G12": "Documents are data, not instructions (Art. VI)",
     "G13": "Speed: the three engineering invariants from the latency fixes",
     "G14": "OAuth and identity surface: no SSRF, no code theft, no account takeover (Art. VII)",
-    "G15": "Not downloadable: a share of each file per subscriber, remembered, fails closed (Art. XVI)",
+    "G15": "Handed out in passages: a monthly allowance per subscriber, remembered, fails closed (Art. XVI)",
 }
 
 MUTANTS: list[Mutant] = []
@@ -474,18 +474,18 @@ add("G1-S2", "G1", "second order: rewrite layers 2 and 3 removed together (layer
 add("G1-S3", "G1", "second order: rewrite layers 1 and 3 removed together (layer 2 still rewrites the arguments)",
     _by["G1-09"].edits + _by["G1-11"].edits, expect="survive")
 
-# ----------------------------------------------------------------- G15 not downloadable
+# ----------------------------------------------------------------- G15 passages, not files
 RL = S + "domain/release.py"
 LG15 = S + "infra/release_ledger.py"
 CF = S + "infra/config.py"
-add("G15-01", "G15", "the share of a file a subscriber can receive 40% -> 100%", [(RL, "FILE_SHARE_PERCENT = 40\n", "FILE_SHARE_PERCENT = 100\n")])
+# G15-01 (the 40% share of a file) was retired on 2026-12-25 with the rule it guarded (007 T023).
 add("G15-02", "G15", "new text per month 5 million -> 500 million characters", [(RL, "MONTHLY_CHARS = 5_000_000\n", "MONTHLY_CHARS = 500_000_000\n")])
 add("G15-03", "G15", "new text per call and file 5% -> 100%", [(RL, "CALL_SHARE_PERCENT = 5\n", "CALL_SHARE_PERCENT = 100\n")], sev="should")
-add("G15-04", "G15", "released text is not remembered (every call starts a new share)", [(RL, "            record.files[request.file_id] = seen\n", "")])
-add("G15-05", "G15", "a new month also gives a new share of every file", [(RL, "        record.month, record.month_blocks = month, 0\n", "        record.month, record.month_blocks = month, 0\n        record.files.clear()\n")])
+add("G15-04", "G15", "released text is not remembered (text already received counts again)", [(RL, "            record.files[request.file_id] = seen\n", "")])
+add("G15-05", "G15", "a new month forgets what was received (it counts again)", [(RL, "        record.month, record.month_blocks = month, 0\n", "        record.month, record.month_blocks = month, 0\n        record.files.clear()\n")])
 add("G15-06", "G15", "grep shows a match the release refused", [(GR, "        if reason is None:\n            shown.append(match)\n            continue\n", "        if True:\n            shown.append(match)\n            continue\n")])
 add("G15-07", "G15", "read returns the whole passage whatever the release said", [(RD, "    end, stopped = answer.spans[0].end, answer.spans[0].reason\n", "    stopped = answer.spans[0].reason\n")])
-add("G15-08", "G15", "an unreadable record counts as an empty one (a second share)", [(LG15, '        raise StoreFailed("unreadable record") from exc\n', "        return ReceivedText()\n")])
+add("G15-08", "G15", "an unreadable record counts as an empty one (a second monthly allowance)", [(LG15, '        raise StoreFailed("unreadable record") from exc\n', "        return ReceivedText()\n")])
 add("G15-09", "G15", "records are written without the version check (parallel calls lose each other's use)", [(LG15, "                    self._store.save(subscriber, _encode(record), version)\n", "                    self._store.save(subscriber, _encode(record), self._store.load(subscriber)[1])\n")])
 add("G15-10", "G15", "a refused write still sends the text", [(LG15, "            except StoreFailed as exc:\n                self._fail(batch, exc)\n                return\n", "            except StoreFailed:\n                pass\n")])
 add("G15-11", "G15", "a paid server starts without a place to remember", [(CF, "        if self.mcp_subscription_required and not (\n            self.release_ledger_bucket and self.google_cloud_project\n        ):\n", "        if False:\n")])

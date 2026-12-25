@@ -10,7 +10,7 @@
 
 **Input**: User description: "Bounded context for discovery, inspection, and exact-match verification over live Google Drive content. Agent-controlled iterative retrieval with Drive as the sole persistent source of truth. No embedding index or application-owned document replica. Access Control is upstream; this spec never makes authorization decisions."
 
-**Constitution**: v3.0.0 (Articles I–V, VIII–XIV, XVI). Written against ratified v1.0.0. The 2026-10-04 amendments of Article VIII (one citation line; a link beside text quoted from Stack Exchange) are carried by FR-050a, T082 and T084. The 2026-12-25 amendment (Article XVI, no downloads) is specified in `specs/007-content-protection/` and changes FR-020, FR-022, FR-034, FR-039 and FR-104 to FR-107 here (T094).
+**Constitution**: v4.0.0 (Articles I–V, VIII–XIV, XVI). Written against ratified v1.0.0. The 2026-10-04 amendments of Article VIII (one citation line; a link beside text quoted from Stack Exchange) are carried by FR-050a, T082 and T084. The 2026-12-25 amendments (Article XVI: passages, not files; v4.0.0 removed the lifetime share of a document) are specified in `specs/007-content-protection/` and change FR-020, FR-022, FR-034, FR-039 and FR-104 to FR-107 here (T094).
 
 **Bounded Context**: Retrieval Core (discovery, inspection, verification)
 
@@ -32,7 +32,7 @@
 
 ### Session 2026-12-25
 
-- Q: May a caller receive a whole document? → A: No (constitution v3.0.0, Article XVI). `drive_read` returns one passage and `drive_grep` returns excerpts, and `specs/007-content-protection/` limits how much of a document one subscriber can receive. This replaces the earlier behavior, where one read returned up to 20 MB.
+- Q: May a caller receive a whole document? → A: Not in one call (constitution, Article XVI). `drive_read` returns one passage and `drive_grep` returns excerpts, and `specs/007-content-protection/` limits how much new text one call and one month give. Over many calls a subscriber can receive all of it (v4.0.0). This replaces the earlier behavior, where one read returned up to 20 MB.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -243,7 +243,7 @@ Scope enforcement and credential use are Access Control invariants AI3/AI4, not 
 
 ### Measurable Outcomes
 
-- **SC-001**: Given an accessible document containing known target text, an agent can locate it by discovery and exact search and retrieve that text on the first authorized attempt (while the subscriber has a share of it left, 007 FR-004), with the originating file identified.
+- **SC-001**: Given an accessible document containing known target text, an agent can locate it by discovery and exact search and retrieve that text on the first authorized attempt (within the month's allowance, 007 FR-006), with the originating file identified.
 - **SC-002**: Exact-match search for a phrase that exists in retrieved content returns the matching document and matched excerpt with provenance in 100% of such cases (no fabricated hits when the phrase is absent).
 - **SC-003**: An agent can complete a multi-step find → read → grep → read → grep chain with **zero** persistent retrieval index involved, and still produce cited evidence.
 - **SC-004**: After a document is updated in Drive, a subsequent read returns the updated content once Drive itself reflects the change (0 uses of an MCP-owned stale copy).

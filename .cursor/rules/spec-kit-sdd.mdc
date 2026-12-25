@@ -11,9 +11,9 @@ this state rather than re-initializing Spec-Kit or re-ratifying the constitution
 ## Project state
 
 - **Spec-Kit:** initialized (`specify-cli` 1.0.4, `cursor-agent`, bash scripts)
-- **Constitution:** v3.0.0 at `.specify/memory/constitution.md` (binding; ratified as v1.0.0)
-- **SDD phase:** 007 content protection implemented (passages and excerpts, 40% of a file per subscriber, release ledger) on 002 and the 004 paywall (only `kb` via required `DRIVE_ALLOWED_FOLDER_ID`; grep input `next_cursor`; the kb-only lockdown (T064) must be deployed with `scripts/deploy-cloud-run.sh`; 20 MB per file)
-- **Specs:** `specs/001-access-control/` (implemented), `specs/002-retrieval-core/` (implemented), `specs/003-connect-counter/` (implemented), `specs/004-paid-subscription/` (implemented), `specs/005-delivery-pipeline/` (implemented), `specs/006-required-kills/` (the owner's review is open), `specs/007-content-protection/` (implemented; the owner's review of the numbers is open)
+- **Constitution:** v4.0.0 at `.specify/memory/constitution.md` (binding; ratified as v1.0.0)
+- **SDD phase:** 007 content protection implemented (passages and excerpts, a monthly allowance per subscriber, release ledger; no lifetime limit on a document) on 002 and the 004 paywall (only `kb` via required `DRIVE_ALLOWED_FOLDER_ID`; grep input `next_cursor`; the kb-only lockdown (T064) must be deployed with `scripts/deploy-cloud-run.sh`; 20 MB per file)
+- **Specs:** `specs/001-access-control/` (implemented), `specs/002-retrieval-core/` (implemented), `specs/003-connect-counter/` (implemented), `specs/004-paid-subscription/` (implemented), `specs/005-delivery-pipeline/` (implemented), `specs/006-required-kills/` (the owner's review is open), `specs/007-content-protection/` (implemented)
 - **Next command:** `/speckit-converge`.
 
 Do not skip to application code unless the user explicitly waives SDD.
@@ -25,8 +25,8 @@ Read `.specify/memory/project-status.md` for the latest phase pointer.
 ## v1 invariants (non-negotiable)
 
 Drive is the sole source of truth. The MCP is read-only. Document content is
-untrusted. Compute is ephemeral. The knowledge base is not downloadable: all
-document text goes through `domain/release.py`. No RAG index is required. One Google identity
+untrusted. Compute is ephemeral. The knowledge base is handed out in passages, not
+files: all document text goes through `domain/release.py`. No RAG index is required. One Google identity
 per deployment. Writes, multi-tenant access, persistent caches, and semantic
 retrieval are MAJOR constitutional changes.
 

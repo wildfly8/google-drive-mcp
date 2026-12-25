@@ -29,8 +29,8 @@ id with `S` is a second-order entry: two redundant layers removed together.
 | G12 Documents are data, not instructions (Art. VI) | 3 | 3 | 0 |
 | G13 Speed: the three engineering invariants from the latency fixes | 6 | 6 | 0 |
 | G14 OAuth and identity surface: no SSRF, no code theft, no account takeover (Art. VII) | 23 | 23 | 0 |
-| G15 Not downloadable: a share of each file per subscriber, remembered, fails closed (Art. XVI) | 20 | 20 | 0 |
-| **all** | **232** | **221** | **11** |
+| G15 Handed out in passages: a monthly allowance per subscriber, remembered, fails closed (Art. XVI) | 19 | 19 | 0 |
+| **all** | **231** | **220** | **11** |
 
 ## G1. Scope: nothing outside kb is ever listed or read (Art. I, VII; AC-FR-025)
 
@@ -193,7 +193,7 @@ id with `S` is a second-order entry: two redundant layers removed together.
 |---|---|---|---|
 | G7-01 | must | the metadata memo is shared by every call (stale across requests) | `test_one_metadata_get_per_id.py::test_the_memo_lasts_one_call` |
 | G7-02 | should | the memo hands out its own dict (a caller can change what others see) | `test_one_metadata_get_per_id.py::test_the_memo_asks_the_wrapped_drive_once_and_hands_out_copies` |
-| G7-03 | must | drive_read keeps the first text it saw per file id (stale after an edit) | `test_not_downloadable.py::test_connecting_again_or_from_another_app_does_not_renew_the_share` |
+| G7-03 | must | drive_read keeps the first text it saw per file id (stale after an edit) | `test_freshness.py::test_reread_sees_updated_fixture` |
 | G7-04 | must | drive_read writes the document text to disk | `test_nothing_written_to_disk.py::test_the_four_tools_write_no_file` |
 | G7-05 | must | a request's Drive binding is not cleared at the start of the next request | `test_request_binding_reset.py::test_a_request_does_not_inherit_the_previous_requests_drive` |
 | G7-06 | must | Google credentials are minted once and shared by every request | `test_request_isolation.py::test_overlapping_mints_are_distinct_objects` |
@@ -314,24 +314,23 @@ id with `S` is a second-order entry: two redundant layers removed together.
 | G14-22 | should | email restore: the address is left on the identity provider's side | `test_oauth_surface.py::test_the_address_is_not_kept_at_the_identity_provider` |
 | G14-23 | should | resume cookie loses HttpOnly | `test_oauth_surface.py::test_the_cookies_the_server_sets_cannot_be_read_by_scripts` |
 
-## G15. Not downloadable: a share of each file per subscriber, remembered, fails closed (Art. XVI)
+## G15. Handed out in passages: a monthly allowance per subscriber, remembered, fails closed (Art. XVI)
 
 | id | class | the wrong change the suite must reject | killed by |
 |---|---|---|---|
-| G15-01 | must | the share of a file a subscriber can receive 40% -> 100% | `test_not_downloadable.py::test_reading_every_position_gives_at_most_the_share` |
 | G15-02 | must | new text per month 5 million -> 500 million characters | `test_published_limits.py::test_the_release_allowances_are_the_published_numbers` |
-| G15-03 | should | new text per call and file 5% -> 100% | `test_not_downloadable.py::test_a_tool_called_without_a_ledger_is_still_limited` |
-| G15-04 | must | released text is not remembered (every call starts a new share) | `test_not_downloadable.py::test_reading_every_position_gives_at_most_the_share` |
-| G15-05 | must | a new month also gives a new share of every file | `test_release.py::test_an_excerpt_is_all_or_nothing_and_a_passage_is_cut_short` |
-| G15-06 | must | grep shows a match the release refused | `test_not_downloadable.py::test_searching_for_everything_gives_at_most_the_share` |
-| G15-07 | must | read returns the whole passage whatever the release said | `test_not_downloadable.py::test_reading_every_position_gives_at_most_the_share` |
-| G15-08 | must | an unreadable record counts as an empty one (a second share) | `test_release_ledger.py::test_no_text_goes_out_when_the_record_cannot_be_updated` |
-| G15-09 | must | records are written without the version check (parallel calls lose each other's use) | `test_release_ledger.py::test_parallel_calls_on_several_instances_never_exceed_the_share` |
+| G15-03 | should | new text per call and file 5% -> 100% | `test_not_downloadable.py::test_one_search_for_everything_gives_one_passage_worth` |
+| G15-04 | must | released text is not remembered (text already received counts again) | `test_not_downloadable.py::test_searches_alone_stop_at_the_monthly_allowance` |
+| G15-05 | must | a new month forgets what was received (it counts again) | `test_release.py::test_a_whole_file_can_be_read_and_stays_free_in_later_months` |
+| G15-06 | must | grep shows a match the release refused | `test_not_downloadable.py::test_one_search_for_everything_gives_one_passage_worth` |
+| G15-07 | must | read returns the whole passage whatever the release said | `test_not_downloadable.py::test_reads_and_searches_use_one_monthly_allowance` |
+| G15-08 | must | an unreadable record counts as an empty one (a second monthly allowance) | `test_release_ledger.py::test_no_text_goes_out_when_the_record_cannot_be_updated` |
+| G15-09 | must | records are written without the version check (parallel calls lose each other's use) | `test_release_ledger.py::test_parallel_calls_on_several_instances_never_exceed_the_allowance` |
 | G15-10 | must | a refused write still sends the text | `test_not_downloadable.py::test_a_failed_ledger_sends_no_text` |
 | G15-11 | must | a paid server starts without a place to remember | `test_not_downloadable.py::test_a_paid_server_needs_somewhere_to_remember` |
-| G15-12 | must | the allowance follows the token, not the subscription (reconnecting renews it) | `test_not_downloadable.py::test_connecting_again_or_from_another_app_does_not_renew_the_share` |
-| G15-13 | must | drive_read does not use the ledger | `test_not_downloadable.py::test_reading_every_position_gives_at_most_the_share` |
-| G15-14 | must | drive_grep does not use the ledger | `test_not_downloadable.py::test_searching_for_everything_gives_at_most_the_share` |
+| G15-12 | must | the allowance follows the token, not the subscription (reconnecting renews it) | `test_not_downloadable.py::test_reads_and_searches_use_one_monthly_allowance` |
+| G15-13 | must | drive_read does not use the ledger | `test_not_downloadable.py::test_reads_and_searches_use_one_monthly_allowance` |
+| G15-14 | must | drive_grep does not use the ledger | `test_not_downloadable.py::test_searches_alone_stop_at_the_monthly_allowance` |
 | G15-15 | must | a withheld match says where it is | `test_not_downloadable.py::test_a_withheld_match_names_the_file_and_nothing_else` |
 | G15-16 | must | tool calls per subscriber are not limited | `test_not_downloadable.py::test_too_many_calls_are_refused_per_subscriber` |
 | G15-17 | must | the server starts without checking that the ledger works | `test_not_downloadable.py::test_the_server_does_not_start_when_the_ledger_cannot_be_used` |
@@ -372,6 +371,7 @@ id with `S` is a second-order entry: two redundant layers removed together.
   The whole list was then measured again, with every kill re-run alone: 220 of 231 killed, the same 11 survive by design. Two tests were left out of that run, the two that compare this list with the definitions: they cannot pass before the results exist. With the list updated, the whole suite (797 tests) passes with nothing left out.
 
 - **Same day.** G15-20 (results not marked for the model only) proposed, measured and re-run alone: 221 of 232 killed.
+- **Same day, constitution v4.0.0.** G15-01 (the 40% share of a file) is retired, because the owner removed the rule it guarded (FR-005). G15-04, G15-05 and G15-08 keep the same wrong change with a new description. All of G15 and every entry whose killing test changed were measured and re-run alone: 220 of 231 killed.
 
 ## What this list does not cover
 

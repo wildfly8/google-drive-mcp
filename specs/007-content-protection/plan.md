@@ -16,7 +16,7 @@ One pure function decides how much of the text a call found may be shown, agains
 
 **Storage**: Cloud Storage bucket `<project-id>-onto-kb-ledger`: private, uniform access, public access prevention enforced, no soft delete, objects deleted 400 days after their last write. In-process memory for a server without the paywall (development, tests).
 
-**Testing**: pytest. `tests/unit/test_release.py` (the decision), `tests/unit/test_release_ledger.py` (the store and its failures), `tests/contract/test_not_downloadable.py` (copiers against the real tools), `tests/contract/test_published_limits.py` (the numbers), required kills group G15.
+**Testing**: pytest. `tests/unit/test_release.py` (the decision), `tests/unit/test_release_ledger.py` (the store and its failures), `tests/contract/test_not_downloadable.py` (subscribers against the real tools), `tests/contract/test_published_limits.py` (the numbers), required kills group G15.
 
 **Target Platform**: Cloud Run, up to 3 instances, 10 requests each
 
@@ -30,9 +30,8 @@ One pure function decides how much of the text a call found may be shown, agains
 
 | Constant | Value | Requirement |
 | --- | --- | --- |
-| `BLOCK_CHARS` | 100 | FR-004 |
-| `PASSAGE_CHARS` | 1,200 | FR-001, FR-004, FR-005 |
-| `FILE_SHARE_PERCENT` | 40 | FR-004 |
+| `BLOCK_CHARS` | 100 | FR-007 |
+| `PASSAGE_CHARS` | 1,200 | FR-001, FR-005 |
 | `CALL_SHARE_PERCENT` | 5 | FR-005 |
 | `MONTHLY_CHARS` | 5,000,000 | FR-006 |
 | `EXCERPT_CHARS`, `WINDOW_CHARS`, `MATCH_CHARS_MAX` (`infra/exact_search/regex.py`) | 600, 200, 512 | FR-002 |
@@ -46,7 +45,7 @@ Changing one is a change to this table and to `test_published_limits.py`, not to
 | Article | Gate |
 | --- | --- |
 | I. Source of Truth | PASS. The ledger says what was released, never what a document says |
-| III. Ephemeral Computation | PASS under the exception v3.0.0 names. No text, pattern or file name is stored |
+| III. Ephemeral Computation | PASS under the exception v3.0.0 named. No text, pattern or file name is stored |
 | IV. Agent Owns the Loop | PASS. The server limits text; it does not answer or judge relevance |
 | V. Read-Only | PASS. Nothing in Drive is written. The bucket is outside Drive and uses the server's own identity |
 | VII. Authorization | PASS. The release decision runs after the chain and cannot allow what the chain refused |
@@ -54,7 +53,7 @@ Changing one is a change to this table and to `test_published_limits.py`, not to
 | IX. Determinism | PASS. Matches are the same for everyone; what is shown differs and is reported |
 | X. Completeness | PASS. Withheld text is `PARTIAL` with a reason, never `EMPTY` or `COMPLETE` |
 | XI. Failure Is Informative | PASS. `TEMPORARY_STORAGE_ERROR` for the ledger, `RATE_LIMITED` for the call limit |
-| XVI. Not Downloadable | PASS. This feature implements it |
+| XVI. Passages, Not Files | PASS. This feature implements it |
 
 ## Project Structure
 
@@ -74,4 +73,4 @@ scripts/deploy-cloud-run.sh      # sets the two variables
 
 | Addition | Why needed | Simpler alternative rejected because |
 | --- | --- | --- |
-| A persistent record | A share that never comes back has to be remembered | Memory per instance is lost on every restart and deploy; a token claim can be replayed or renewed |
+| A persistent record | A monthly allowance across instances, and text already received staying free, have to be remembered | Memory per instance is lost on every restart and deploy; a token claim can be replayed or renewed |

@@ -1,6 +1,6 @@
 # Contract: `drive_read`
 
-One passage of up to 1,200 characters of current text from live Drive. Never from an MCP-owned copy, and never a whole document unless it is no longer than one passage. How much of a document one subscriber can receive: [release.md](../../007-content-protection/contracts/release.md).
+One passage of up to 1,200 characters of current text from live Drive. Never from an MCP-owned copy, and never a whole document unless it is no longer than one passage. How much new text one subscriber can receive: [release.md](../../007-content-protection/contracts/release.md).
 
 Must run Access Control chain first. A `file_id` not proven to be inside `DRIVE_ALLOWED_FOLDER_ID` (`kb`) → `AUTHORIZATION_ERROR`, whether it lies outside `kb`, does not exist, or Google does not grant it. A file already proven inside `kb` that then misses → `FILE_NOT_FOUND` via shared `map_google_error()`.
 
@@ -28,7 +28,7 @@ Must run Access Control chain first. A `file_id` not proven to be inside `DRIVE_
   "required": ["status", "file_id", "file_name", "mime_type", "modified_time", "retrieved_at", "position", "end_position", "total_characters", "content"],
   "properties": {
     "status": { "enum": ["COMPLETE", "PARTIAL"] },
-    "partial_reason": { "enum": ["passage", "max_bytes", "file_allowance", "monthly_allowance"] },
+    "partial_reason": { "enum": ["passage", "max_bytes", "monthly_allowance"] },
     "file_id": { "type": "string" },
     "file_name": { "type": "string" },
     "mime_type": { "type": "string" },
@@ -39,8 +39,7 @@ Must run Access Control chain first. A `file_id` not proven to be inside `DRIVE_
     "end_position": { "type": "integer", "description": "Where content ends; pass it as position to continue" },
     "total_characters": { "type": "integer" },
     "content": { "type": "string" },
-    "notice": { "type": "string", "description": "Why an allowance stopped the text" },
-    "received_ranges": { "type": "array", "description": "[start, end] ranges that can be read again, up to 20, when this file's share is used up" }
+    "notice": { "type": "string", "description": "Why an allowance stopped the text" }
   }
 }
 ```

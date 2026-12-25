@@ -18,8 +18,8 @@ The object's Cloud Storage generation is its version: a write names the generati
 
 - `FileRequest`: `file_id`, `total_chars`, `spans`, `partial`. A passage is `partial` (may be cut short); excerpts are all or nothing.
 - `SpanRelease`: `end` (shown up to here), `reason` when it stops before the span does.
-- `FileRelease`: the spans' answers, and the ranges already received when the document's share is used up.
+- `FileRelease`: the spans' answers.
 
 ## Reasons, longest-lasting first
 
-`file_allowance` → `monthly_allowance` → `call_allowance`. When several apply, the first is given, so an app is not told to retry in vain. `match_too_long` is decided by the search itself.
+`monthly_allowance` → `call_allowance`. When several apply, the first is given, so an app is not told to retry in vain. `match_too_long` is decided by the search itself.

@@ -10,7 +10,7 @@
 
 **Input**: User description: "Bounded context for who may act and on what authority over the Google Drive Agentic Retrieval MCP. Every call must pass an identical independently-enforced authorization chain before it reaches Drive. Document content is untrusted and cannot acquire authority. Retrieval Core is a conformist consumer of this context."
 
-**Constitution**: v3.0.0 (Articles VI, VII, V, XIV). Written against ratified v1.0.0. The 2026-10-04 amendments changed only Article VIII, which this spec does not own. The 2026-12-25 amendment (v3.0.0: Article XVI, no downloads; the release ledger in Article III) is specified in `specs/007-content-protection/`: how much text a cleared call may return is decided there, after this chain, and can only narrow what the chain allowed. Text in `.specify/memory/constitution.md`.
+**Constitution**: v4.0.0 (Articles VI, VII, V, XIV). Written against ratified v1.0.0. The 2026-10-04 amendments changed only Article VIII, which this spec does not own. The 2026-12-25 amendments (v3.0.0 and v4.0.0: Article XVI, passages instead of files; the release ledger in Article III) are specified in `specs/007-content-protection/`: how much text a cleared call may return is decided there, after this chain, and can only narrow what the chain allowed. Text in `.specify/memory/constitution.md`.
 
 **Bounded Context**: Access Control / Authorization Boundary
 

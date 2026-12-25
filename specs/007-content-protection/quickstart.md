@@ -24,7 +24,7 @@ uv run python scripts/required_kills/run.py --run --groups G15
 
   The server must also be able to list the project's buckets (`storage.buckets.list`).
 - **Failures while running** are logged as `release_ledger_failed`. Subscribers see `TEMPORARY_STORAGE_ERROR` and no text.
-- **Delete one subscriber's record** (a deletion request, or to give them a new share). The object's name is a keyed hash of the Stripe customer id. In Cloud Shell, with the repository checked out:
+- **Delete one subscriber's record** (a deletion request, or to renew their monthly allowance). The object's name is a keyed hash of the Stripe customer id. In Cloud Shell, with the repository checked out:
 
   ```bash
   export MCP_AUTH_TOKEN="$(gcloud secrets versions access latest --secret=MCP_AUTH_TOKEN)"
@@ -36,4 +36,4 @@ uv run python scripts/required_kills/run.py --run --groups G15
   ```
 
   If `MCP_OAUTH_SIGNING_KEY` is set on the service, export that too. Replacing the signing key starts every record again.
-- **Change a number.** Edit the constant, the table in [plan.md](./plan.md), `tests/contract/test_published_limits.py` and the text in `mcp/tool_schema.py`. If the 40% changes, also `/subscribe` and the public site.
+- **Change a number.** Edit the constant, the table in [plan.md](./plan.md), `tests/contract/test_published_limits.py` and the text in `mcp/tool_schema.py`.

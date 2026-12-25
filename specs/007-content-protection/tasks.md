@@ -40,6 +40,9 @@ description: "Task list for Content Protection"
 
 - [x] T022 Mark every result for the model only, and tell the model not to print results, in `src/google_drive_mcp/infra/mcp_auth/chatgpt_compat.py`, `mcp/tool_schema.py`, `tests/contract/test_not_downloadable.py` (FR-013, FR-020). Proposed required kill: G15-20
 
+- [x] T023 Remove the 40% lifetime share (owner decision, 2026-12-25; constitution v4.0.0): `FILE_SHARE_PERCENT`, `file_allowance` and `received_ranges` are gone from `src/google_drive_mcp/domain/{release,operation}.py`, `retrieval/{read,grep}.py`; texts on `/subscribe` and the public site; required kill G15-01 retired (FR-004, FR-008, FR-014)
+- [x] T024 The rule not to print results, also in the descriptions of `drive_read` and `drive_grep`, in `src/google_drive_mcp/mcp/tool_schema.py`; test `test_the_tools_that_return_text_say_not_to_show_it` (FR-013)
+
 ## Phase 6: Live
 
 - [x] T018 Deployed (8590dce, CI run 51757178439). The new revision started, which it does only after it has made its bucket and written and read a record there (FR-018). A read by a paying subscriber has not been tried from here
@@ -47,6 +50,6 @@ description: "Task list for Content Protection"
 
 ## Phase 7: Needs the owner
 
-- [ ] T020 Review the numbers in [plan.md](./plan.md), above all the 40% share (FR-004) and what it means for long-term subscribers
+- [x] T020 The owner was shown the numbers on 2026-12-25 and removed the 40% share; the others stay (T023)
 
-- [x] T021 Closed without building it (owner decision, 2026-12-25). The proposal was: Recognize a returning payer by the card (Stripe's card fingerprint), so that a new email address does not give a new share. It stores one more keyed hash per subscriber and needs a line in the privacy policy
+- [x] T021 Closed without building it (owner decision, 2026-12-25). The proposal was: Recognize a returning payer by the card (Stripe's card fingerprint), so that a new email address did not give a new share. It stores one more keyed hash per subscriber and needs a line in the privacy policy

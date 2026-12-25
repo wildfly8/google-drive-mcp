@@ -22,9 +22,9 @@
 ## Feature Readiness
 
 - [x] Every requirement has a test or a required kill (tasks.md names them)
-- [x] The constitution was amended before this spec relied on it (v3.0.0)
+- [x] The constitution was amended before this spec relied on it (v3.0.0, then v4.0.0)
 
 ## Notes
 
 - "Only cite source titles" in the request was read as "do not hand out the documents". The spec records why titles alone were not chosen.
-- The numbers need the owner's review (T020).
+- The owner removed the 40% share on 2026-12-25 (T023).

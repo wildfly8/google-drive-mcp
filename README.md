@@ -8,13 +8,13 @@ spec-driven development. Governing principles live in
 [`.specify/memory/constitution.md`](.specify/memory/constitution.md) and bind
 every subsequent spec, plan, task list, and implementation.
 
-## Constitution (v3.0.0)
+## Constitution (v4.0.0)
 
 Google Drive is the sole source of truth. The MCP is a secure, deterministic,
 ephemeral evidence-acquisition layer. The calling agent owns reasoning and the
 retrieval loop. v1 is read-only, single Google identity per deployment, and
 does not require an application-owned RAG index. A subscription buys the use of
-the knowledge base, not a copy: no subscriber can download it through the tools.
+the knowledge base through an AI app: no call returns a whole document.
 
 See the constitution for the full invariant set (Articles I–XVI).
 
@@ -25,13 +25,12 @@ See the constitution for the full invariant set (Articles I–XVI).
 | Limit | Value | Comes back |
 | --- | --- | --- |
 | New text from one file in one call | 5% of the file, at least 1,200 characters | next call |
-| Text from one file | 40% of the file, at least 1,200 characters | never |
 | New text from all files | 5,000,000 characters | each calendar month (UTC) |
 | Tool calls | 120 a minute, 600 an hour, per instance | with time |
 
 Text already received is free to receive again. The server remembers what each subscriber received as one bit per 100 characters, in a private Cloud Storage bucket, under a keyed hash of the Stripe customer id: no document text, no search patterns, no names. If that record cannot be updated, no text is sent. Withheld text is always reported (`PARTIAL`, `withheld`, `notice`).
 
-This limits copying; it does not make it impossible. People can pool subscriptions or subscribe again under another email address, and what was shown can be kept. The reasoning and the known limits are in [007](specs/007-content-protection/spec.md).
+There is no lifetime limit on a file, so a subscriber who asks for passage after passage can receive all of it. The server instructions and the two tools that return text tell the model not to show results in full; that is a request, not a lock. The terms forbid copying the library. The reasoning and the known limits are in [007](specs/007-content-protection/spec.md).
 
 ## Connecting an AI chat app
 
@@ -84,7 +83,7 @@ Operators, in the deployment's Google Cloud project: Logs Explorer with `jsonPay
 
 Cursor skills are installed under `.cursor/skills/`. Use them in this order:
 
-0. `/speckit-constitution` — project principles (done: v1.0.0; amended to v2.0.0 and v2.1.0 on 2026-10-04, v3.0.0 on 2026-12-25)
+0. `/speckit-constitution` — project principles (done: v1.0.0; amended to v2.0.0 and v2.1.0 on 2026-10-04, v3.0.0 and v4.0.0 on 2026-12-25)
 1. `/speckit-specify` — what to build (done: access control + retrieval core + connect counter)
 2. `/speckit-clarify` — optional; de-risk underspecified areas (done: session 2026-09-08)
 3. `/speckit-plan` — how to build it (done: access control + retrieval core + connect counter)
@@ -101,7 +100,7 @@ Feature specs (ready for implementation):
 - [Mandatory paid subscription](specs/004-paid-subscription/spec.md) — $20 USD/month Stripe Checkout before MCP Connect; Checkout requires a ticked box that accepts the Terms and asks for access to start at once (a withdrawal right, where the buyer's law gives one, stays, pro rata)
 - [Delivery pipeline](specs/005-delivery-pipeline/spec.md) — CI tests and an image build on every push; `main` deploys to Cloud Run once they pass, without a stored key
 - [Required kills](specs/006-required-kills/spec.md) — per invariant, the wrong changes the test suite must fail on, and the test that fails on each (a draft the owner has not reviewed yet); the runner is in `scripts/required_kills/`
-- [Content protection](specs/007-content-protection/spec.md) — excerpts and passages instead of files, a share of each document per subscriber, and the ledger that remembers it
+- [Content protection](specs/007-content-protection/spec.md) — excerpts and passages instead of files, a monthly allowance per subscriber, and the ledger that remembers it
 
 Repeat implement and converge until converge reports **Converged**.
 
