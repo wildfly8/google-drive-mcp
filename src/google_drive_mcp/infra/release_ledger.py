@@ -210,7 +210,7 @@ def _decode(data: bytes | None) -> ReceivedText:
         }
         return ReceivedText(str(body["month"]), int(body["month_blocks"]), files)
     except (ValueError, KeyError, TypeError, AttributeError, zlib.error) as exc:
-        # An unreadable record is not an empty one: that would hand out a second allowance.
+        # An unreadable record is not an empty one: that would hand out a second monthly allowance.
         raise StoreFailed("unreadable record") from exc
 
 

@@ -17,17 +17,13 @@ from google_drive_mcp.domain.operation import PartialReason
 BLOCK_CHARS = 100
 # Longest passage drive_read returns. Also the least a call, or a small file, always allows.
 PASSAGE_CHARS = 1_200
-# Share of one file a subscriber can ever receive. It never resets: a share that came back
-# each month would hand over the whole file in a few months.
-FILE_SHARE_PERCENT = 40
-# Share of one file one call can add, so that a broad search does not use up a file at once.
+# Share of one file one call can add, so that no single call returns a file.
 CALL_SHARE_PERCENT = 5
 # New characters per subscriber per calendar month (UTC), over all files.
 MONTHLY_CHARS = 5_000_000
 
 _PASSAGE_BLOCKS = PASSAGE_CHARS // BLOCK_CHARS
 _MONTHLY_BLOCKS = MONTHLY_CHARS // BLOCK_CHARS
-_MAX_RANGES = 20
 
 
 @dataclass
@@ -64,8 +60,6 @@ class SpanRelease:
 @dataclass(frozen=True)
 class FileRelease:
     spans: tuple[SpanRelease, ...]
-    # Character ranges this subscriber already has, when the file's own share is used up.
-    received: tuple[tuple[int, int], ...] = ()
 
 
 Release = Callable[[Sequence[FileRequest]], list[FileRelease]]
@@ -73,10 +67,6 @@ Release = Callable[[Sequence[FileRequest]], list[FileRelease]]
 
 def _blocks(chars: int) -> int:
     return -(-chars // BLOCK_CHARS)
-
-
-def file_allowance_blocks(total_chars: int) -> int:
-    return max(_PASSAGE_BLOCKS, _blocks(total_chars) * FILE_SHARE_PERCENT // 100)
 
 
 def call_allowance_blocks(total_chars: int) -> int:
@@ -98,14 +88,10 @@ def release(
         seen = record.files.get(request.file_id, 0)
         left = {
             PartialReason.monthly_allowance: _MONTHLY_BLOCKS - record.month_blocks,
-            PartialReason.file_allowance: (
-                file_allowance_blocks(request.total_chars) - seen.bit_count()
-            ),
             PartialReason.call_allowance: call_allowance_blocks(request.total_chars),
         }
         # The longest-lasting reason wins, so a host is not told to retry in vain.
         reason_order = (
-            PartialReason.file_allowance,
             PartialReason.monthly_allowance,
             PartialReason.call_allowance,
         )
@@ -129,27 +115,8 @@ def release(
             record.files[request.file_id] = seen
             record.month_blocks += added
             changed = True
-        used_up = any(s.reason is PartialReason.file_allowance for s in spans)
-        results.append(
-            FileRelease(tuple(spans), _ranges(seen, request.total_chars) if used_up else ())
-        )
+        results.append(FileRelease(tuple(spans)))
     return results, changed
-
-
-def _ranges(seen: int, total_chars: int) -> tuple[tuple[int, int], ...]:
-    ranges: list[tuple[int, int]] = []
-    start: int | None = None
-    for n in range(seen.bit_length() + 1):
-        if seen >> n & 1:
-            start = n if start is None else start
-        elif start is not None:
-            end = min(n * BLOCK_CHARS, total_chars)
-            if start * BLOCK_CHARS < end:
-                ranges.append((start * BLOCK_CHARS, end))
-            start = None
-            if len(ranges) == _MAX_RANGES:
-                break
-    return tuple(ranges)
 
 
 def release_without_record(requests: Sequence[FileRequest]) -> list[FileRelease]:
@@ -158,10 +125,6 @@ def release_without_record(requests: Sequence[FileRequest]) -> list[FileRelease]
 
 
 _NOTICES = {
-    PartialReason.file_allowance: (
-        "Some text is not shown: this subscription has received the share of that file that "
-        "onto-kb gives out. Passages already received can be read again."
-    ),
     PartialReason.monthly_allowance: (
         "Some text is not shown: this subscription has received its amount of new text for "
         "this month. It starts again on the first day of next month (UTC). Passages already "

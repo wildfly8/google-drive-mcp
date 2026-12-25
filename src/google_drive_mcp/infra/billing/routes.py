@@ -53,8 +53,8 @@ _SUBSCRIBE = """\
      You pay on Stripe’s checkout. This page never asks for a card. The operator’s
      bank details are not shown here.</p>
   <p>Your AI app searches the library and receives short passages to answer your questions.
-     The library cannot be downloaded: over the life of a subscription, about two fifths of
-     each document can be shown. Passages you have received stay available while you subscribe.</p>
+     It does not send whole documents, and the terms do not allow copying the library.
+     How much new text you can receive in a month is limited.</p>
   <p>{status}</p>
   {form}
   {setup}

@@ -23,6 +23,5 @@ class PartialReason(StrEnum):
     # Text left out so that kb cannot be copied (constitution Article XVI).
     passage = "passage"
     call_allowance = "call_allowance"
-    file_allowance = "file_allowance"
     monthly_allowance = "monthly_allowance"
     match_too_long = "match_too_long"

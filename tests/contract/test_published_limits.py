@@ -3,8 +3,8 @@
 The tool schemas publish a ceiling for max_results (40), max_matches (50) and max_bytes
 (20 MB), and the instructions promise that a search covers at most 20 MB per call; the
 200-file and 25 s caps are the server's own. Each is pinned by value here, and by behaviour:
-the cap stops the call, and asking for more is refused or clamped. What stands between a
-subscriber and a copy of kb is the release allowance (test_not_downloadable.py).
+the cap stops the call, and asking for more is refused or clamped. How much text one
+call and one month give a subscriber is in test_not_downloadable.py.
 """
 
 from __future__ import annotations
@@ -35,7 +35,6 @@ def test_the_limits_are_the_published_numbers():
 
 def test_the_release_allowances_are_the_published_numbers():
     assert release.PASSAGE_CHARS == 1_200
-    assert release.FILE_SHARE_PERCENT == 40
     assert release.CALL_SHARE_PERCENT == 5
     assert release.MONTHLY_CHARS == 5_000_000
     assert (EXCERPT_CHARS, MATCH_CHARS_MAX) == (600, 512)

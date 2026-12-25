@@ -94,8 +94,6 @@ def drive_read(
         result["partial_reason"] = reason.value
     if stopped is not None:
         result["notice"] = notice_for(stopped)
-        if answer.received:
-            result["received_ranges"] = [list(r) for r in answer.received]
     return result
 
 

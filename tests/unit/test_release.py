@@ -1,4 +1,4 @@
-"""The release rules on their own: shares, passages, months (constitution Article XVI)."""
+"""The release rules on their own: passages, excerpts, months (constitution Article XVI)."""
 
 from __future__ import annotations
 
@@ -29,12 +29,12 @@ def _read_on(record, *, total, month=MONTH, file_id="essay"):
     return shown
 
 
-def test_a_file_never_gives_more_than_its_share_however_long_a_subscriber_waits():
+def test_a_whole_file_can_be_read_and_stays_free_in_later_months():
     record = ReceivedText()
-    assert _read_on(record, total=10_000) == 4_000
-    for month in range(1, 13):
-        _read_on(record, total=10_000, month=f"2027-{month:02d}")
-    assert record.files["essay"].bit_count() * 100 == 4_000
+    assert _read_on(record, total=10_000) == 10_000
+    assert record.month_blocks == 100
+    assert _read_on(record, total=10_000, month="2027-01") == 10_000
+    assert record.month_blocks == 0
 
 
 def test_text_already_received_is_free_and_changes_nothing():
@@ -47,23 +47,13 @@ def test_text_already_received_is_free_and_changes_nothing():
     assert record.month_blocks == 6
 
 
-def test_a_used_up_file_still_shows_what_was_received_and_says_where():
-    record = ReceivedText()
-    _read_on(record, total=10_000)
-    answer, changed = _ask(record, (8_000, 8_300))
-    assert answer.spans[0] == type(answer.spans[0])(8_000, PartialReason.file_allowance)
-    assert not changed
-    assert answer.received == ((0, 4_000),)
-    assert _ask(record, (1_000, 1_500))[0].spans[0].end == 1_500
-
-
 def test_an_excerpt_is_all_or_nothing_and_a_passage_is_cut_short():
-    record = ReceivedText(files={"essay": (1 << 38) - 1})  # 3,800 of 4,000 characters used
+    record = ReceivedText(month=MONTH, month_blocks=MONTHLY_CHARS // 100 - 2)
     excerpt, _ = _ask(record, (5_000, 5_600))
     assert excerpt.spans[0].end == 5_000 and excerpt.spans[0].reason
     passage, _ = _ask(record, (5_000, 6_200), partial=True)
     assert passage.spans[0].end == 5_200
-    assert passage.spans[0].reason is PartialReason.file_allowance
+    assert passage.spans[0].reason is PartialReason.monthly_allowance
 
 
 def test_one_call_adds_a_limited_amount_per_file():
@@ -91,21 +81,7 @@ def test_the_month_has_its_own_limit_and_starts_again():
     assert record.month_blocks == 3
 
 
-def test_a_short_file_allows_one_passage():
-    record = ReceivedText()
-    assert _read_on(record, total=900) == 900
-    assert _read_on(ReceivedText(), total=2_000) == PASSAGE_CHARS
-
-
-def test_an_edited_file_does_not_get_a_new_share():
-    record = ReceivedText()
-    _read_on(record, total=10_000)
-    grown, _ = _ask(record, (9_900, 10_100), total=10_100)
-    assert grown.spans[0].reason is PartialReason.file_allowance
-
-
-def test_a_file_that_shrank_does_not_break_the_ranges():
-    record = ReceivedText()
-    _read_on(record, total=10_000)
-    answer, _ = _ask(record, (4_000, 4_050), total=4_050)
-    assert answer.received == ((0, 4_000),)
+def test_a_short_file_allows_one_passage_a_call():
+    assert _read_on(ReceivedText(), total=900) == 900
+    answer, _ = _ask(ReceivedText(), (0, 2_000), total=2_000, partial=True)
+    assert answer.spans[0].end == PASSAGE_CHARS

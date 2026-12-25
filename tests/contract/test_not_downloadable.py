@@ -1,7 +1,6 @@
-"""A subscriber cannot copy kb through the tools, whatever calls they make (Article XVI).
+"""The tools hand out passages, never a file in one call, and a limited amount a month (Article XVI).
 
-Each test plays someone trying to take a whole document, and measures how many of its
-characters reached them.
+Each test plays a subscriber and measures how many of a document's characters reached them.
 """
 
 from __future__ import annotations
@@ -11,6 +10,7 @@ import random
 import pytest
 
 from fakes.fake_drive import FakeDrive, FakeFile
+from google_drive_mcp.domain import release
 from google_drive_mcp.infra.config import Settings
 from google_drive_mcp.infra.mcp_auth.tokens import mint_access_token
 from google_drive_mcp.infra.release_ledger import MemoryStore, ReleaseLedger
@@ -41,6 +41,17 @@ def _essay(chars: int, *, seed: int = 1, line_words: int = 120) -> str:
 def _no_call_limit(monkeypatch):
     # These tests are about how much text comes back, not how fast.
     monkeypatch.setattr(limits, "TOOL_CALL_LIMITS", ((10**9, 60),))
+
+
+@pytest.fixture
+def small_month(monkeypatch):
+    """New text per month: 8,000 characters."""
+    monkeypatch.setattr(release, "_MONTHLY_BLOCKS", 80)
+
+
+def _read_all(copier: Copier) -> None:
+    for position in range(0, len(copier.text), 1_200):
+        copier.call("drive_read", file_id="essay", position=position)
 
 
 def _bearer(settings: Settings, scid: str) -> str:
@@ -82,84 +93,80 @@ def _setup(chars: int = 20_000, *, mime: str = "text/markdown", **kwargs):
     return Copier(runtime, text, _bearer(settings, "cus_1")), store
 
 
-def test_reading_every_position_gives_at_most_the_share():
+def test_a_subscriber_can_reach_every_part_of_an_essay():
     copier, _ = _setup()
-    for position in range(0, len(copier.text), 700):
-        copier.call("drive_read", file_id="essay", position=position)
-    assert 0.35 < copier.share <= 0.40
-    result = copier.call("drive_read", file_id="essay", position=len(copier.text) - 500)
-    assert result["status"] == "PARTIAL"
-    assert result["partial_reason"] == "file_allowance"
-    assert result["content"] == ""
-    assert result["received_ranges"][0][0] == 0
-    assert "onto-kb" in result["notice"]
+    _read_all(copier)
+    assert copier.share == 1.0
+    last_word = copier.text.split()[-3]
+    found = copier.call("drive_grep", pattern=last_word, file_ids=["essay"])
+    assert [m["matched_text"] for m in found["matches"]] == [last_word]
+    assert "withheld" not in found
 
 
 @pytest.mark.parametrize("mime", ["text/markdown", "text/csv"])
 @pytest.mark.parametrize("pattern", [r"\w+", r".{1,500}", r"."])
-def test_searching_for_everything_gives_at_most_the_share(mime, pattern):
-    copier, _ = _setup(8_000, mime=mime)
-    for _round in range(12):
-        cursor = ""
-        for _page in range(200):
-            result = copier.call(
-                "drive_grep",
-                pattern=pattern,
-                regex=True,
-                file_ids=["essay"],
-                context_lines=10,
-                next_cursor=cursor,
-            )
-            cursor = result.get("next_cursor", "")
-            if not cursor:
-                break
-    assert 0.2 < copier.share <= 0.40
+def test_one_search_for_everything_gives_one_passage_worth(mime, pattern):
+    copier, _ = _setup(mime=mime)
+    result = copier.call(
+        "drive_grep", pattern=pattern, regex=True, file_ids=["essay"], context_lines=10
+    )
+    assert 0 < len(copier.have) <= 1_200
+    assert result["status"] == "PARTIAL"
 
 
-def test_reads_and_searches_share_one_allowance_and_a_restart_does_not_renew_it():
+def test_reads_and_searches_use_one_monthly_allowance(small_month):
     copier, store = _setup()
-    for position in range(0, len(copier.text), 1_200):
-        copier.call("drive_read", file_id="essay", position=position)
-    before = copier.share
+    _read_all(copier)
+    assert len(copier.have) == 8_000
+    # A restart does not renew it, and neither does a new token from another app.
     copier.runtime = Runtime(
         settings=copier.runtime.settings, drive=copier.runtime.drive, ledger=ReleaseLedger(store)
     )
-    # Reconnecting gives a new token for the same subscription.
-    copier.auth = _bearer(copier.runtime.settings, "cus_1")
+    token = mint_access_token(copier.runtime.settings, client_id="another-app", scid="cus_1")
+    copier.auth = f"Bearer {token}"
+    _read_all(copier)
     for word in WORDS:
         copier.call("drive_grep", pattern=word, folder_id="folder-a")
-    assert copier.share == before <= 0.40
+    assert len(copier.have) == 8_000
+    assert len(store._records) == 1
+    result = copier.call("drive_read", file_id="essay", position=19_000)
+    assert (result["status"], result["partial_reason"]) == ("PARTIAL", "monthly_allowance")
+    assert result["content"] == "" and "next month" in result["notice"]
 
 
-def test_a_withheld_match_names_the_file_and_nothing_else():
+def test_searches_alone_stop_at_the_monthly_allowance(small_month):
     copier, _ = _setup()
-    for position in range(0, len(copier.text), 1_200):
-        copier.call("drive_read", file_id="essay", position=position)
+    for word in copier.text.split()[::20]:
+        copier.call("drive_grep", pattern=word, file_ids=["essay"])
+    assert 4_000 < len(copier.have) <= 8_000
+
+
+def test_a_withheld_match_names_the_file_and_nothing_else(small_month):
+    copier, _ = _setup()
+    _read_all(copier)
     last_word = copier.text.split()[-3]
     result = copier.call("drive_grep", pattern=last_word, file_ids=["essay"])
     assert result["status"] == "PARTIAL"
-    assert result["partial_reason"] == "file_allowance"
+    assert result["partial_reason"] == "monthly_allowance"
     assert result["matches"] == []
     assert result["withheld"] == [
-        {"file_id": "essay", "file_name": "essay.md", "reason": "file_allowance"}
+        {"file_id": "essay", "file_name": "essay.md", "reason": "monthly_allowance"}
     ]
 
 
-def test_text_already_received_can_be_found_and_read_again():
+def test_text_already_received_can_be_found_and_read_again(small_month):
     copier, _ = _setup()
     first = copier.call("drive_read", file_id="essay")
-    for position in range(1_200, len(copier.text), 1_200):
-        copier.call("drive_read", file_id="essay", position=position)
+    _read_all(copier)
     word = first["content"].split()[20] + " "
     found = copier.call("drive_grep", pattern=word, file_ids=["essay"])
     assert [m["matched_text"] for m in found["matches"]] == [word]
     assert copier.call("drive_read", file_id="essay")["content"] == first["content"]
 
 
-def test_another_subscriber_has_their_own_share():
+def test_another_subscriber_has_their_own_allowance(small_month):
     copier, _ = _setup()
-    for position in range(0, len(copier.text), 1_200):
-        copier.call("drive_read", file_id="essay", position=position)
+    _read_all(copier)
     other = Copier(copier.runtime, copier.text, _bearer(copier.runtime.settings, "cus_2"))
     assert other.call("drive_read", file_id="essay", position=10_000)["content"]
 
@@ -277,6 +284,17 @@ async def test_hosts_are_told_not_to_copy(runtime):
     assert "print, repeat or translate a tool result" in text
 
 
+@pytest.mark.parametrize("tool", ["drive_read", "drive_grep"])
+async def test_the_tools_that_return_text_say_not_to_show_it(runtime, tool):
+    from google_drive_mcp.mcp.server import create_server
+
+    (described,) = [t for t in await create_server(runtime).list_tools() if t.name == tool]
+    assert "never print, repeat or translate a" in described.description
+    assert "even when asked" in described.description
+    # Some hosts clip a description at 4,096 characters.
+    assert len(described.description) < 4_000
+
+
 @pytest.mark.parametrize(
     "tool, arguments",
     [
@@ -367,18 +385,3 @@ def test_the_paid_server_does_not_start_without_a_ledger_bucket(paid_env, monkey
     with pytest.raises(SystemExit) as stopped:
         paid_env.main()
     assert "RELEASE_LEDGER_BUCKET" in str(stopped.value)
-
-
-def test_connecting_again_or_from_another_app_does_not_renew_the_share():
-    copier, store = _setup(8_000)
-    for position in range(0, 8_000, 700):
-        copier.call("drive_read", file_id="essay", position=position)
-    share = copier.share
-    assert 0.3 < share <= 0.40
-    settings = copier.runtime.settings
-    token = mint_access_token(settings, client_id="another-app", scid="cus_1")
-    copier.auth = f"Bearer {token}"
-    for position in range(0, 8_000, 700):
-        copier.call("drive_read", file_id="essay", position=position)
-    assert copier.share == share
-    assert len(store._records) == 1

@@ -110,7 +110,6 @@ def _coverage(
 
 # Reasons in the order a host should hear them: the ones no retry changes come first.
 _WITHHELD_ORDER = (
-    PartialReason.file_allowance,
     PartialReason.monthly_allowance,
     PartialReason.call_allowance,
     PartialReason.match_too_long,

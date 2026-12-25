@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, unquote
 import httpx
 import pytest
 
+from google_drive_mcp.domain import release
 from google_drive_mcp.domain.errors import DomainError, ErrorCategory
 from google_drive_mcp.domain.operation import PartialReason
 from google_drive_mcp.domain.release import FileRequest
@@ -81,14 +82,15 @@ def _span(start: int, end: int, file_id: str = "essay") -> list[FileRequest]:
     return [FileRequest(file_id, 10_000, ((start, end),))]
 
 
-def test_a_new_instance_remembers_what_another_released():
+def test_a_new_instance_remembers_what_another_released(monkeypatch):
+    monkeypatch.setattr(release, "_MONTHLY_BLOCKS", 36)
     storage = FakeStorage()
     storage.ledger().release("sub", [FileRequest("essay", 10_000, ((0, 1_200),))])
     storage.ledger().release("sub", [FileRequest("essay", 10_000, ((1_200, 2_400),))])
     storage.ledger().release("sub", [FileRequest("essay", 10_000, ((2_400, 3_600),))])
     answer = storage.ledger().release("sub", [FileRequest("essay", 10_000, ((3_600, 4_800),))])
-    assert answer[0].spans[0].reason is PartialReason.file_allowance
-    # Another subscriber has a share of their own.
+    assert answer[0].spans[0].reason is PartialReason.monthly_allowance
+    # Another subscriber has an allowance of their own.
     other = storage.ledger().release("other", _span(3_600, 4_800))
     assert other[0].spans[0].reason is None
 
@@ -110,7 +112,8 @@ def test_text_already_received_costs_no_write():
     assert storage.writes == 1
 
 
-def test_parallel_calls_on_several_instances_never_exceed_the_share():
+def test_parallel_calls_on_several_instances_never_exceed_the_allowance(monkeypatch):
+    monkeypatch.setattr(release, "_MONTHLY_BLOCKS", 40)
     storage = FakeStorage()
     ledgers = [storage.ledger() for _ in range(3)]
 

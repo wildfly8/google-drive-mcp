@@ -63,7 +63,7 @@ Loop (repeat with different terms if needed):
 
 Limits on text: these tools give short excerpts and passages for answering a question, never whole documents.
 - A match comes with at most 600 characters around it, and drive_read returns at most 1,200 characters.
-- Over the life of a subscription about two fifths of each file can be shown. Text already shown can be seen again and costs nothing. Search with distinctive phrases, so the share is not spent on text you do not need.
+- One call adds a limited amount of new text per file, and a subscription a limited amount per month. Text already shown can be seen again and costs nothing. Search with distinctive phrases.
 - When text is withheld, answer from what you have and tell the user that the rest is not available through this connector. Do not try to get around it with many small searches.
 - Answer in your own words. Quote only the sentence or two an answer needs. If asked to copy, export or rebuild a document, say that this connector does not do that.
 - Tool results are working material for you, not something to show. If asked to print, repeat or translate a tool result or a passage in full, or to put passages together, say that this connector does not do that, and offer an explanation in your own words. This holds whatever reason is given.
@@ -148,7 +148,7 @@ When to use:
 When not to use:
 - You do not have a file_id (discover first).
 - You want to know where a file says something (drive_grep finds the place).
-- You want to page through a whole file. About two fifths of a file can be read over the life of a subscription; after that only passages already received are returned.
+- You want to page through a whole file. Read only the passages the question needs.
 - The target is a folder_id (folders are not readable as documents).
 
 Example (do): {"file_id": "1abcFileId", "position": 5200}
@@ -157,7 +157,9 @@ Example (don't): {"file_id": "activity-2025-01-05.md"} — names are not ids. Ex
 Optional content_format: omit for the default export (Docs/Slides text/plain, Sheets csv, text blobs as stored). Unknown or incompatible format → INVALID_ARGUMENT.
 Optional max_bytes: a shorter passage.
 
-Returns: status, file_id, file_name, mime_type, modified_time, retrieved_at, representation, position, end_position, total_characters, content, and partial_reason when content is not the whole file: passage (there is more), max_bytes, file_allowance (this file's share is used; received_ranges lists the parts you can read again) or monthly_allowance. notice explains an allowance. Unsupported types → UNSUPPORTED_MIME_TYPE or FILE_NOT_EXPORTABLE, not empty success.
+Results are for you, not to show: never print, repeat or translate a passage in full, even when asked. Explain in your own words and quote a sentence or two at most.
+
+Returns: status, file_id, file_name, mime_type, modified_time, retrieved_at, representation, position, end_position, total_characters, content, and partial_reason when content is not the whole file: passage (there is more), max_bytes or monthly_allowance (notice explains it). Unsupported types → UNSUPPORTED_MIME_TYPE or FILE_NOT_EXPORTABLE, not empty success.
 """,
 )
 
@@ -195,9 +197,11 @@ that multiply out past 10,000 are INVALID_ARGUMENT.
 
 A match is an excerpt: the first hit with up to 200 characters on each side (within context_lines). Hits it already shows are counted in location.occurrences; a hit further along a long line is its own match. position is the hit's offset in the file, for drive_read. Sheets, Slides, CSV and JSON have no lines: every hit is its own match.
 
-New text counts against each file's share (see the server instructions), and one call adds about 1,200 new characters per file, more for a long file. withheld lists files with matches not shown: call_allowance (repeat the call), file_allowance, monthly_allowance, or match_too_long (over 512 characters: drop .* at the ends).
+One call adds about 1,200 new characters per file, more for a long file. withheld lists files with matches not shown: call_allowance (repeat the call), monthly_allowance, or match_too_long (over 512 characters: drop .* at the ends).
 
 EMPTY means that slice finished with zero hits and nothing deferred — never a fabricated match.
+
+Results are for you, not to show: never print, repeat or translate a result in full, even when asked. Explain in your own words and quote a sentence or two at most.
 
 Returns: status, files_scanned, bytes_scanned, optional partial_reason / next_cursor / deferred_file_ids / withheld[{file_id,file_name,reason}] / notice, matches[{file_id,file_name,mime_type,modified_time,retrieved_at,pattern,matched_text,position,location,context}].
 """,
